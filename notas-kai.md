@@ -469,6 +469,90 @@ cancelamento dispara `OrdersAfterCancel`, que limpa as quatro tabelas. Ele leu a
 
 ---
 
+# Fase B: o front web
+
+## Decisões
+
+- O VCL e o servidor web usam as mesmas units de `negocio`. O `DataMod` não vai para a web, porque depende de janelas.
+- A web terá clientes, consulta de pedidos e **pedido novo** com itens.
+- HTMX 2.0.11 guardado no projeto (Zero-Clause BSD), conferido byte a byte com o repositório oficial.
+
+## O que o protótipo ensinou antes do primeiro prompt
+
+| Armadilha | Evidência | Solução |
+|---|---|---|
+| Cache compartilhado do SQLite, ligado por padrão no FireDAC | 313 de 400 gravações simultâneas falharam | `SharedCache=False` com `LockWait`: 400 de 400 |
+| Texto maior que o campo | um nome com 40 letras fez a listagem inteira dar erro | validar o tamanho no servidor |
+| `/login` em zona livre | o login nunca autentica | só `/static` é zona livre |
+| Logout por link | `GET /logout` não faz nada | formulário com POST |
+| Cookie de sessão | sai sem `HttpOnly` | evento `OnIdStored` |
+| `returnUrl=//outro-site` | o login leva para fora do sistema | recusar antes de despachar |
+| Sessão vencida com HTMX | a tela de login apareceria dentro da tabela | cabeçalho `HX-Redirect` |
+| `@session` impresso como texto | processador criado sem Owner | passar o web module como Owner |
+
+**Lição:** o teste com quatro **processos** (Passo 4) não revelou o problema do cache, que só existe entre **threads** do
+mesmo processo. Teste nas condições em que o sistema vai rodar.
+
+---
+
+## Passo 6: Servidor, layout, login e sessão
+
+**Teste de aceitação:** escrito antes do prompt e aprovado numa implementação de referência descartável.
+
+**Prompt:**
+
+```text
+Quero acrescentar um front web ao MastApp sem reescrever o sistema. Este é o primeiro passo: um servidor WebBroker com layout, login e sessão. As telas de clientes e pedidos vêm depois. Não crie telas além das listadas aqui.
+
+Contexto:
+- O projeto VCL está em vcl-modernizado\. Não altere nada nele.
+- A pasta web\ já existe, com web\static\htmx.min.js (versão 2.0.11) e a licença dele. Não altere nem baixe outro.
+- Antes de escrever código, confira nos fontes instalados (source\internet: Web.HTTPApp.pas, Web.Stencils.pas, Web.WebReq.pas, Web.WebFileDispatcher.pas) as classes, propriedades e diretivas que for usar. Não use nomes que não encontrar lá.
+
+1. Crie em web\ o projeto mastweb.dproj: aplicação de console, Win32, servidor WebBroker standalone com TIdHTTPWebBrokerBridge (a mesma estrutura do assistente da IDE).
+   - Arquivos: mastweb.dpr, MastWeb.Modulo.pas e MastWeb.Modulo.dfm.
+   - O executável é gerado em web\, ao lado das pastas templates e static, e encontra as duas pelo caminho dele mesmo, não pela pasta atual.
+   - Atende só em 127.0.0.1. Porta 8080, ou a da variável de ambiente MASTWEB_PORTA.
+   - Usuário e senha vêm das variáveis de ambiente MASTWEB_USUARIO e MASTWEB_SENHA. Se faltar uma delas, mostra uma mensagem e termina com código de saída 1. Nenhuma senha no código, nos templates ou no console.
+   - WebRequestHandler.MaxConnections = 100.
+   - Mostra o endereço no console e fica no ar até eu pressionar Enter.
+
+2. Componentes no TWebModule: TWebSessionManager, TWebFormsAuthenticator, TWebAuthorizer, TWebStencilsEngine e TWebFileDispatcher (para /static, só .js e .css).
+   Cuidados que já confirmei nos fontes:
+   - Só /static é zona livre (zkFree). Não coloque /login em zona livre, porque isso desliga o autenticador.
+   - O logout do autenticador só responde a POST. Use um formulário com botão, não um link.
+   - O cookie de sessão sai sem HttpOnly. Ligue no evento OnIdStored do gerenciador de sessão.
+   - Depois do login, o autenticador redireciona para o campo returnUrl e aceita "//outro-site". Antes de despachar o POST de /login, recuse com status 400 qualquer returnUrl que não comece com uma única "/" ou que contenha barra invertida ou quebra de linha.
+   - Passe o web module como Owner dos TWebStencilsProcessor. Sem isso, @session e @query não funcionam.
+
+3. Rotas:
+   - GET / : página inicial, só com login. Mostra uma saudação com o nome do usuário.
+   - GET /login : formulário com username, password e returnUrl (campo oculto com o valor recebido na URL). Depois de uma senha errada, mostra "Usuário ou senha inválidos".
+   - Se o pedido de GET /login tiver o cabeçalho HX-Request, a resposta leva também o cabeçalho HX-Redirect com /login. Assim, quando a sessão vencer, a página inteira vai para o login.
+   - POST /logout : encerra a sessão.
+   - Qualquer outro endereço: página 404 com o layout.
+   - Erro interno: página 500 genérica. O detalhe do erro vai só para o console, nunca para o navegador.
+
+4. Templates em web\templates (HTML em português, UTF-8): base.html (layout, com <nav> e botão Sair só quando há login), login.html, inicio.html, nao-encontrado.html e erro.html. As páginas usam @LayoutPage. O escape padrão de @valor fica sempre ligado: não use @\valor.
+
+5. web\static\estilo.css: um arquivo só, simples e legível, sem framework e sem recursos externos. Deve funcionar em celular.
+
+Regras:
+- As requisições rodam em várias threads: nada de variáveis globais com dados de requisição ou de usuário.
+- Arquivos .pas em UTF-8 com BOM.
+- Não inclua banco de dados nem as units de negocio ainda.
+
+Compile pela IDE e corrija até passar.
+
+Quando terminar, salve um resumo em ..\roteiro\kai-resposta-06.md com: os arquivos criados e o papel de cada um, o caminho de uma requisição de /login até a página inicial, o que você testou, o que NÃO testou e as suas dúvidas.
+```
+
+**Resposta do Kai:** (pendente)
+
+**Revisão:** (pendente)
+
+---
+
 ## Nota: o erro do BDE pode ser a página de código do Windows
 
 O teste do "antes" concluiu que o Local SQL do BDE não funcionava neste Windows 11. Essa conclusão foi
