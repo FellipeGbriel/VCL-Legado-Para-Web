@@ -352,12 +352,17 @@ procedure TMastWebModule.WebFormsAuthenticatorAuthenticate(
 var
   LUsuarioEsperado: string;
   LSenhaEsperada: string;
+  LUsuarioOk: Boolean;
+  LSenhaOk: Boolean;
 begin
   LUsuarioEsperado := GetEnvironmentVariable('MASTWEB_USUARIO');
   LSenhaEsperada := GetEnvironmentVariable('MASTWEB_SENHA');
+  // As duas comparações são feitas sempre: o "and" pararia na primeira falsa,
+  // e o tempo de resposta indicaria se o usuário existe.
+  LUsuarioOk := ComparacaoTempoConstante(UserName, LUsuarioEsperado);
+  LSenhaOk := ComparacaoTempoConstante(Password, LSenhaEsperada);
   Success := (LUsuarioEsperado <> '') and (LSenhaEsperada <> '') and
-    ComparacaoTempoConstante(UserName, LUsuarioEsperado) and
-    ComparacaoTempoConstante(Password, LSenhaEsperada);
+    LUsuarioOk and LSenhaOk;
 end;
 
 procedure TMastWebModule.WebStencilsEngineError(Sender: TObject;
