@@ -399,6 +399,7 @@ object MastData: TMastData
   end
   object Emps: TFDTable
     OnCalcFields = EmpsCalcFields
+    FetchOptions.CursorKind = ckStatic
     ConnectionName = 'MAST'
     IndexFieldNames = 'EmpNo'
     UpdateOptions.ReadOnly = True
@@ -441,6 +442,12 @@ object MastData: TMastData
     SQL.Strings = (
       'select max(ItemNo)  from Items'
       '  where OrderNo = :OrderNo')
+    ParamData = <
+      item
+        Name = 'OrderNo'
+        DataType = ftInteger
+        ParamType = ptInput
+      end>
     Left = 155
     Top = 108
   end
@@ -522,6 +529,17 @@ object MastData: TMastData
       '  where '
       '    (customer.LastInvoiceDate >= :FromDate) and'
       '    (customer.LastInvoiceDate <= :ToDate)')
+    ParamData = <
+      item
+        Name = 'FromDate'
+        DataType = ftDateTime
+        ParamType = ptInput
+      end
+      item
+        Name = 'ToDate'
+        DataType = ftDateTime
+        ParamType = ptInput
+      end>
     Left = 236
     Top = 61
     object CustQueryCustNo: TIntegerField
@@ -683,6 +701,17 @@ object MastData: TMastData
       '    (SaleDate <= :ToDate)'
       'order by '
       '  SaleDate')
+    ParamData = <
+      item
+        Name = 'FromDate'
+        DataType = ftDateTime
+        ParamType = ptInput
+      end
+      item
+        Name = 'ToDate'
+        DataType = ftDateTime
+        ParamType = ptInput
+      end>
     Left = 240
     Top = 256
     object OrdersByDateQueryOrderNo: TIntegerField

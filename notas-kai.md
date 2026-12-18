@@ -238,6 +238,52 @@ Se você tiver como compilar pela IDE, compile e corrija até passar. Se não ti
 Quando terminar, salve um resumo em ..\roteiro\kai-resposta-03.md com: cada arquivo alterado e o motivo, o que você testou e o que não testou, e as suas dúvidas.
 ```
 
-**Resposta do Kai:** (pendente)
+**Resposta do Kai:** texto integral em `roteiro/kai-resposta-03.md`. Compilou pela IDE (0 erros) e
+avisou que **não** testou a aplicação em execução.
 
-**Revisão:** (pendente)
+**Prints:** `kai-10-permissao-arquivos.png` e `kai-11-permissao-busca.png` (pedidos de permissão),
+`kai-12-resposta-firedac.png` (fim da resposta; o seletor de modo está em **YOLO**) e
+`kai-13-recarregar-modulo.png` (a IDE avisa que o arquivo mudou no disco e na memória).
+Telas do sistema: `depois-01` a `depois-06`.
+
+**Acertos:**
+
+- Trocou 23 campos para `TIntegerField`, inclusive nos formulários que dependiam do tipo.
+- `ApplyUpdatesWithCheck`: confere os erros antes do `Commit` e desfaz tudo se algo falhar.
+- Viu que o reFind deixou a assinatura de `EditUpdateError` incompatível com o evento do FireDAC. O
+  compilador não acusa, porque a ligação é feita pelo .dfm.
+- Respeitou os limites: não corrigiu regra de negócio nem mudou o visual.
+
+**"Compila" não é "funciona":** um programa de teste usou o `DataMod` sobre uma cópia do banco
+(abrir, consultar, incluir, editar, excluir, forçar erro). Na versão do Kai (commit `a1a3d40`):
+
+| Falha em execução | Causa | Correção |
+|---|---|---|
+| `no such column: A.FULLNAME` ao abrir pedidos | O lookup do vendedor usa um campo calculado (`FullName`). Com `CursorKind` automático, o `TFDTable` faz a busca por SQL, e a coluna não existe no banco | `FetchOptions.CursorKind = ckStatic` em `Emps`: a busca passa a ser feita na memória |
+| `Parameter 'FromDate' not found` e `List index out of bounds (0)` | O Kai removeu `Params.Data` e supôs que o FireDAC recriaria os parâmetros sozinho ao carregar o .dfm | `ParamData` declarado em `LastItemQuery`, `CustQuery` e `OrdersByDateQuery` |
+| Acentos podem sair trocados em outro computador | `DataMod.pas` ficou em UTF-8 sem BOM, com uma mensagem acentuada | BOM restaurado |
+
+**Depois das correções, todos os cenários passaram.** As consultas conferem com o SQL direto: 29
+clientes e 60 pedidos em 1994, 14 peças em falta. Pedido novo com 2 itens gravado com total, estoque
+e última fatura corretos; chave duplicada recusada sem gravar.
+
+**Bugs de regra confirmados em execução (mantidos de propósito, iguais ao original):** editar um item
+muda o seu `ItemNo` (de 1 para 3); excluir um pedido não devolve o `OnOrder` (continuou em 221).
+
+**Lições:**
+
+1. Peça sempre ao Kai o que ele **não** testou, e teste exatamente isso.
+2. No modo Default o Kai pede permissão a cada ação; em YOLO, não pede. Só use YOLO com o projeto
+   no git e tudo commitado.
+3. Se a IDE perguntar se deve recarregar um arquivo, confira antes qual versão é a completa.
+
+---
+
+## Nota: o erro do BDE pode ser a página de código do Windows
+
+O teste do "antes" concluiu que o Local SQL do BDE não funcionava neste Windows 11. Essa conclusão foi
+apressada. A pilha do erro aponta `OsLdOemToAnsi` (conversão OEM/ANSI) em `IDAPI32.DLL`, e esta máquina
+está com ACP e OEMCP em **65001** (opção "Beta: usar Unicode UTF-8 para suporte a idiomas em âmbito
+mundial"). O BDE é de 2001 e espera páginas de um byte. **Hipótese forte, ainda não confirmada:** para
+confirmar, é preciso desligar a opção, reiniciar e testar de novo. O livro não deve afirmar que o BDE
+não funciona no Windows 11.
