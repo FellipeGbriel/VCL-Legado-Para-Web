@@ -343,7 +343,8 @@ Quando terminar, salve um resumo em ..\roteiro\kai-resposta-04.md com: cada fun�
 avisou que **não** testou em execução nem com dois processos. A IDE travou depois que o Kai terminou;
 nada se perdeu, porque tudo já estava gravado no disco.
 
-**Prints:** (pendentes)
+**Prints:** `kai-14-resposta-regras.png` (fim da resposta) e `kai-15-projeto-negocio.png` (as três units no
+painel Projects).
 
 **Revisão:**
 
@@ -436,9 +437,35 @@ Salve os arquivos .pas em UTF-8 com BOM. Compile pela IDE e corrija até passar.
 Quando terminar, salve um resumo em ..\roteiro\kai-resposta-05.md com: a causa de cada bug (arquivo e linha), o que mudou, o que você testou, o que NÃO testou, outros problemas que encontrou e as suas dúvidas.
 ```
 
-**Resposta do Kai:** (pendente)
+**Resposta do Kai:** texto integral em `roteiro/kai-resposta-05.md`. Apontou a causa de cada bug, compilou
+(0 erros) e avisou que não testou em execução.
 
-**Revisão:** (pendente)
+**Prints:** `kai-16-causa-bugs.png`, `kai-17-resposta-gerando.png`, `kai-18-resposta-bugs.png` (modo **YOLO**).
+Tela corrigida: `depois-07-cancelar-pedido.png` e `depois-08-confirmacao.png`, capturadas do formulário real
+aberto por um programa de teste.
+
+**Revisão:** aceito **sem nenhuma correção** (commit `c2993b8`).
+
+- Teste dos bugs: 8 cenários, 0 falhas. Antes do banco novo, só `Terms` falhava, como previsto.
+- Comparação com a referência do Passo 4: mudaram só as duas linhas previstas.
+- Botão **Cancel Edits** testado no formulário real: "No" mantém o pedido e os 2 itens; "Yes" descarta tudo.
+- Bug 5 (ano 95) conferido só pela leitura do código.
+- Banco gerado de novo pelo migrador: mesmos dados nas 9 tabelas; só mudou `Terms`, para `VARCHAR(7)`.
+- **Melhor que o protótipo da revisão:** ao mudar só a quantidade, o Kai aplica a diferença de uma vez.
+  Subtrair e depois somar passaria pelo limite de zero no meio da conta e daria saldo errado.
+
+**Onde o Kai errou:** listou como problema que fechar a janela no **X** cancela só `Orders` e deixa
+pendências em `Items`, `Parts` e `Cust`. O teste mostra que não: com o pedido em inclusão ou edição, o
+cancelamento dispara `OrdersAfterCancel`, que limpa as quatro tabelas. Ele leu a chamada, mas não o efeito.
+
+**Problemas reais que ele listou e ficaram como estão:** o padrão é `net 30` e a lista mostra `Net 30`;
+`Confirm` trata Cancel igual a No.
+
+**Lições:**
+
+1. Um prompt com sintoma e resultado esperado, sem o código da solução, deu o melhor resultado até aqui.
+2. Escreva o teste do resultado esperado **antes** e veja-o falhar. Depois, a conferência leva segundos.
+3. A lista de "outros problemas" da IA é de hipóteses: confirme cada uma antes de corrigir.
 
 ---
 
