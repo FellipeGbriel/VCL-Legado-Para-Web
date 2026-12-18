@@ -373,6 +373,75 @@ foi ligar `LockWait` na conexão do `DataMod`. A conexão do servidor web vai pr
 
 ---
 
+## Passo 5: Corrigir os bugs que vieram do original
+
+**Objetivo:** corrigir seis bugs antigos, agora que as regras estão separadas e cobertas por testes.
+
+**Como cada bug foi confirmado:** um segundo programa de teste descreve o resultado **esperado** e falha
+no código atual. Resultado antes do Kai:
+
+| # | Esperado | Obtido hoje |
+|---|---|---|
+| 1 | 14 peças com BackOrd "Yes" | 0 |
+| 2 | Editar o item mantém `1:1313x5,2:900x2` | `2:900x2,3:1313x5` |
+| 3 | Excluir o item devolve OnOrder para 16 | 18 |
+| 3 | Excluir o pedido devolve OnOrder para 216 | 221 |
+| 6 | Terms gravado como `Prepaid` | `Prepai` |
+
+Os bugs 4 (botão Cancel Edits) e 5 (ano 95) foram confirmados pela leitura do código; o teste exercita
+`Orders.Cancel`, não o botão.
+
+**Prova de que o esperado é possível:** as correções 1, 2, 3 e 6 foram feitas antes numa cópia
+descartável, e todos os testes passaram. Comparando com a referência do Passo 4, só duas linhas mudaram:
+o `ItemNo` após a edição e o `OnOrder` após a exclusão. É o que se espera também da versão do Kai.
+
+**Uma decisão de negócio, não de código:** no banco de exemplo, o `OnOrder` não corresponde à soma dos
+itens em nenhuma das 59 peças. Excluir 83 dos 205 pedidos deixaria o saldo negativo. Foi definido que o
+saldo para em zero. Num sistema real, quem decide isso é o responsável pelo negócio, não a IA.
+
+**Prompt:**
+
+```text
+O projeto mastapp.dproj (FireDAC e SQLite, com as regras de negócio em vcl-modernizado\negocio) tem seis bugs que já existiam no sistema original. Na etapa anterior eles foram mantidos de propósito. Agora quero corrigi-los. Releia DataMod.pas, DataMod.dfm, EDOrders.pas, Main.pas e as units de negocio antes de começar.
+
+Para cada bug, primeiro me diga a causa, com arquivo e linha, e só depois corrija.
+
+1. Peças em falta: PartsQuery devolve 14 peças com OnOrder maior que OnHand, mas a coluna BackOrd mostra "No" em todas quando a tabela Parts está posicionada em uma peça que não está em falta.
+   Esperado: BackOrd "Yes" nas 14, sem depender da posição de Parts.
+
+2. Número do item: num pedido com os itens 1 e 2, editar a quantidade do item 1 muda o ItemNo dele para 3.
+   Esperado: editar nunca muda o ItemNo. Só item novo recebe número, continuando do maior ItemNo do pedido.
+
+3. Estoque em pedido: incluir um item soma a quantidade em Parts.OnOrder, mas excluir o item, ou o pedido inteiro, não devolve essa quantidade.
+   Esperado: excluir um item, ou um pedido, subtrai de OnOrder a quantidade que estava no item. O resultado nunca fica negativo: se a conta der menos que zero, grave zero (os pedidos antigos do banco não batem com o OnOrder atual). Coloque esse cálculo numa função de MastApp.Negocio.Pecas, usada em todos os pontos que alteram OnOrder.
+
+4. Cancelar pedido: o botão Cancel Edits da janela de pedidos descarta um pedido novo com itens sem perguntar nada, embora exista uma confirmação em OrdersBeforeCancel.
+   Esperado: o botão passa pela confirmação. Responder "No" mantém o pedido e os itens na tela. Responder "Yes" descarta tudo e não deixa alteração pendente em Orders, Items, Parts e Cust.
+
+5. Data inicial do relatório: em Main.pas, PrintOrderReport usa EncodeDate(95, 01, 01), que é o ano 95 e não 1995.
+   Esperado: 01/01/1995.
+
+6. Condição de pagamento: a lista Terms da janela de pedidos oferece "Prepaid", com 7 letras, mas o campo guarda 6 e grava "Prepai".
+   Esperado: gravar "Prepaid". Ajuste o tamanho do campo nos dois lugares do DataMod.dfm (Orders e OrdersByDateQuery) e a coluna Terms da tabela ORDERS em ..\migrador\Migrador.dpr. Não altere o arquivo ..\dados\mastapp.db: eu gero o banco de novo com o migrador.
+
+Regras:
+- Corrija só esses seis pontos, com a menor mudança possível. Se encontrar outro problema, escreva no resumo e não mexa.
+- Números de pedido que se perdem quando um pedido novo é cancelado não são bug: deixe como está.
+- Mantenha a opção UpdateOptions.LockWait = True da conexão, os ParamData das consultas e o CursorKind de Emps.
+- As units de negocio continuam sem Vcl.*, sem datasets e sem variáveis globais.
+- Não renomeie componentes nem campos e não mude o visual.
+
+Salve os arquivos .pas em UTF-8 com BOM. Compile pela IDE e corrija até passar.
+
+Quando terminar, salve um resumo em ..\roteiro\kai-resposta-05.md com: a causa de cada bug (arquivo e linha), o que mudou, o que você testou, o que NÃO testou, outros problemas que encontrou e as suas dúvidas.
+```
+
+**Resposta do Kai:** (pendente)
+
+**Revisão:** (pendente)
+
+---
+
 ## Nota: o erro do BDE pode ser a página de código do Windows
 
 O teste do "antes" concluiu que o Local SQL do BDE não funcionava neste Windows 11. Essa conclusão foi
