@@ -1,4 +1,4 @@
-
+﻿
 //---------------------------------------------------------------------------
 
 // This software is Copyright (c) 2015 Embarcadero Technologies, Inc. 
@@ -17,7 +17,7 @@ interface
 
 uses
   SysUtils, Winapi.Windows, Winapi.Messages, Classes, Graphics, Controls,
-  Dialogs, Forms, StdCtrls, DBGrids, DBCtrls, Bde.DBTables, DB,
+  Dialogs, Forms, StdCtrls, DBGrids, DBCtrls, DB,
   Buttons, Grids, DBLookup, ExtCtrls, Mask;
 
 type

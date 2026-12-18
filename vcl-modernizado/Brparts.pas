@@ -1,4 +1,4 @@
-
+﻿
 //---------------------------------------------------------------------------
 
 // This software is Copyright (c) 2015 Embarcadero Technologies, Inc. 
@@ -14,8 +14,7 @@ unit Brparts;
 interface
 
 uses
-  SysUtils, Winapi.Windows, Winapi.Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  Bde.DBTables, DB, DBCtrls, StdCtrls, ExtCtrls, Grids, DBGrids, Buttons;
+  SysUtils, Winapi.Windows, Winapi.Messages, Classes, Graphics, Controls, Forms, Dialogs, DB, DBCtrls, StdCtrls, ExtCtrls, Grids, DBGrids, Buttons;
 
 type
   TBrPartsForm = class(TForm)

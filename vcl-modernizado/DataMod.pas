@@ -1,4 +1,4 @@
-
+﻿
 //---------------------------------------------------------------------------
 
 // This software is Copyright (c) 2015 Embarcadero Technologies, Inc. 
@@ -17,26 +17,31 @@ interface
 
 uses
   Winapi.Windows, Winapi.Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
-  DB, Bde.DBTables;
+  DB,
+  FireDAC.Phys.Intf, FireDAC.Stan.Intf,
+  FireDAC.Stan.Option, FireDAC.Stan.Error, FireDAC.UI.Intf, FireDAC.Stan.Def, 
+  FireDAC.Stan.Pool, FireDAC.Stan.Async, FireDAC.Phys, FireDAC.Comp.Client, 
+  FireDAC.Stan.Param, FireDAC.DatS, FireDAC.DApt.Intf, FireDAC.DApt, 
+  FireDAC.Comp.DataSet;
 
 type
   TMastData = class(TDataModule)
-    Database: TDatabase;
-    NextCust: TTable;
+    Database: TFDConnection;
+    NextCust: TFDTable;
     NextCustNewCust: TFloatField;
-    Parts: TTable;
+    Parts: TFDTable;
     PartsPartNo: TFloatField;
     PartsDescription: TStringField;
     PartsOnHand: TFloatField;
     PartsOnOrder: TFloatField;
     PartsSource: TDataSource;
-    PartsQuery: TQuery;
+    PartsQuery: TFDQuery;
     PartsQueryPartNo: TFloatField;
     PartsQueryDescription: TStringField;
     PartsQueryOnHand: TFloatField;
     PartsQueryOnOrder: TFloatField;
     VendorSource: TDataSource;
-    Vendors: TTable;
+    Vendors: TFDTable;
     PartsVendorNo: TFloatField;
     PartsCost: TCurrencyField;
     PartsListPrice: TCurrencyField;
@@ -45,7 +50,7 @@ type
     PartsQueryCost: TCurrencyField;
     PartsQueryListPrice: TCurrencyField;
     PartsQueryBackOrd: TBooleanField;
-    Orders: TTable;
+    Orders: TFDTable;
     OrdersOrderNo: TFloatField;
     OrdersCustNo: TFloatField;
     OrdersSaleDate: TDateTimeField;
@@ -70,7 +75,7 @@ type
     OrdersAmountPaid: TCurrencyField;
     OrdersAmountDue: TCurrencyField;
     OrdersSource: TDataSource;
-    CustByOrd: TTable;
+    CustByOrd: TFDTable;
     CustByOrdCustNo: TFloatField;
     CustByOrdCompany: TStringField;
     CustByOrdAddr1: TStringField;
@@ -85,7 +90,7 @@ type
     CustByOrdContact: TStringField;
     CustByOrdLastInvoiceDate: TDateTimeField;
     CustByOrdSrc: TDataSource;
-    Items: TTable;
+    Items: TFDTable;
     ItemsItemNo: TFloatField;
     ItemsOrderNo: TFloatField;
     ItemsDescription: TStringField;
@@ -94,9 +99,9 @@ type
     ItemsDiscount: TFloatField;
     ItemsExtPrice: TCurrencyField;
     ItemsSource: TDataSource;
-    NextOrd: TTable;
+    NextOrd: TFDTable;
     NextOrdNewKey: TFloatField;
-    Emps: TTable;
+    Emps: TFDTable;
     EmpsEmpNo: TIntegerField;
     EmpsFullName: TStringField;
     EmpsLastName: TStringField;
@@ -105,20 +110,20 @@ type
     EmpsHireDate: TDateTimeField;
     EmpsSalary: TFloatField;
     EmpsSource: TDataSource;
-    LastItemQuery: TQuery;
-    Cust: TTable;
+    LastItemQuery: TFDQuery;
+    Cust: TFDTable;
     CustCustNo: TFloatField;
     CustCompany: TStringField;
     CustPhone: TStringField;
     CustLastInvoiceDate: TDateTimeField;
     CustSource: TDataSource;
-    CustQuery: TQuery;
+    CustQuery: TFDQuery;
     CustQueryCustNo: TFloatField;
     CustQueryCompany: TStringField;
     CustQueryPhone: TStringField;
     CustQueryLastInvoiceDate: TDateTimeField;
     OrdByCustSrc: TDataSource;
-    OrdByCust: TTable;
+    OrdByCust: TFDTable;
     OrdByCustOrderNo: TFloatField;
     OrdByCustCustNo: TFloatField;
     OrdByCustSaleDate: TDateTimeField;
@@ -139,9 +144,9 @@ type
     CustTaxRate: TFloatField;
     CustContact: TStringField;
     CustMasterSrc: TDataSource;
-    CustByComp: TTable;
+    CustByComp: TFDTable;
     CustByCompSrc: TDataSource;
-    CustByLastInvQuery: TQuery;
+    CustByLastInvQuery: TFDQuery;
     CustByLastInvQueryCustNo: TFloatField;
     CustByLastInvQueryCompany: TStringField;
     CustByLastInvQueryAddr1: TStringField;
@@ -155,7 +160,7 @@ type
     CustByLastInvQueryTaxRate: TFloatField;
     CustByLastInvQueryContact: TStringField;
     CustByLastInvQueryLastInvoiceDate: TDateTimeField;
-    OrdersByDateQuery: TQuery;
+    OrdersByDateQuery: TFDQuery;
     OrdersSalesPerson: TStringField;
     OrdersByDateQueryOrderNo: TFloatField;
     OrdersByDateQueryCustNo: TFloatField;
@@ -211,14 +216,14 @@ type
     procedure OrdersAfterDelete(DataSet: TDataSet);
     procedure OrdersBeforeEdit(DataSet: TDataSet);
     procedure EditUpdateError(DataSet: TDataSet; E: EDatabaseError;
-      UpdateKind: TUpdateKind; var UpdateAction: TUpdateAction);
+      UpdateKind: TFDUpdateRequest; var UpdateAction: TFDErrorAction);
   private
     PrevPartNo: Double;       { remembers Item's previous part# }
     PrevQty: Longint;         { remembers Item's previous qty }
     DeletingItems: Boolean;   { suppress totals calc. if deleting items }
     FItemNo: Integer;
     function DataDirectory: string;
-    procedure SetDatabaseAlias(AliasName: string);
+    procedure SetDatabaseAlias(ConnectionDefName: string);
     procedure UpdateTotals;
     procedure DeleteItems;
   public
@@ -254,12 +259,12 @@ end;
 
 { This function switches the database to a different alias }
 
-procedure TMastData.SetDatabaseAlias(AliasName: string);
+procedure TMastData.SetDatabaseAlias(ConnectionDefName: string);
 begin
   Screen.Cursor := crHourGlass;
   try
     Database.Close;
-    Database.AliasName := AliasName;
+    Database.ConnectionDefName := ConnectionDefName;
     Database.Open;
   finally
     Screen.Cursor := crDefault;
@@ -274,12 +279,12 @@ var
   DataDir: string;
 begin
   { See if the target alias exists, if not then add it. }
-  if not Session.IsAlias('DBDEMOS') then
+  if not FDManager.IsConnectionDef('DBDEMOS') then
   begin
     DataDir := DataDirectory;
     if not FileExists(DataDir+'ORDERS.DB') then
       raise Exception.Create('Cannot locate Paradox data files');
-    Session.AddStandardAlias('DBDEMOS', DataDir, 'PARADOX');
+    FDManager.AddStandardAlias('DBDEMOS', DataDir, 'PARADOX');
   end;
   SetDatabaseAlias('DBDEMOS');
 end;
@@ -293,7 +298,7 @@ var
 begin
 
   { See if the alias exists.  if not then add it. }
-  if not Session.IsAlias('MASTSQL') then
+  if not FDManager.IsConnectionDef('MASTSQL') then
   begin
     DataFile := DataDirectory + 'MASTSQL.GDB';
     if not FileExists(DataFile) then
@@ -302,7 +307,7 @@ begin
     try
       Params.Values['SERVER NAME'] := DataFile;
       Params.Values['USER NAME'] := 'SYSDBA';
-      Session.AddAlias('MASTSQL', 'INTRBASE', Params);
+      FDManager.AddConnectionDef('MASTSQL', 'INTRBASE', Params);
     finally
        Params.Free;
     end;
@@ -668,13 +673,13 @@ end;
 function TMastData.DataSetApplyUpdates(DataSet: TDataSet; Apply: Boolean): Boolean;
 begin
   Result := True;
-  with TDBDataSet(DataSet) do
+  with TFDRDBMSDataSet(DataSet) do
   begin
     if (State in dsEditModes) or UpdatesPending then
     begin
       if Apply then
       begin
-        Database.ApplyUpdates([DataSet as TDBDataSet]);
+        Database.ApplyUpdates([DataSet as TFDRDBMSDataSet]);
        { Always call CancelUpdates to remove any discard changes }
         CancelUpdates;
       end
@@ -703,19 +708,19 @@ begin
 end;
 
 procedure TMastData.EditUpdateError(DataSet: TDataSet; E: EDatabaseError;
-  UpdateKind: TUpdateKind; var UpdateAction: TUpdateAction);
+  UpdateKind: TFDUpdateRequest; var UpdateAction: TFDErrorAction);
 var
   Key: Variant;
 const
   UpdErrMsg = '%s.'#13#10'Discard the edits to %S %S and continue updating?';
 begin
-  if UpdateKind = ukDelete then
+  if UpdateKind = arDelete then
     Key := Dataset.Fields[0].OldValue else
     Key := Dataset.Fields[0].NewValue;
   if MessageDlg(Format(UpdErrMsg, [E.Message, DataSet.Fields[0].DisplayLabel, Key]),
     mtConfirmation, [mbYes, mbCancel], 0) = mrYes then
-    UpdateAction := uaSkip else
-    UpdateAction := uaAbort;
+    UpdateAction := eaSkip else
+    UpdateAction := eaExitFailure;
 end;
 
 end.

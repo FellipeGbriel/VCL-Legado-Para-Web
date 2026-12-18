@@ -1,4 +1,4 @@
-
+﻿
 //---------------------------------------------------------------------------
 
 // This software is Copyright (c) 2015 Embarcadero Technologies, Inc. 
@@ -30,7 +30,7 @@ interface
 
 uses
   SysUtils, Winapi.Windows, Winapi.Messages, Classes, Graphics, Controls,
-  Forms, Dialogs, Buttons, StdCtrls, Menus, ExtCtrls, DB, Bde.DBTables;
+  Forms, Dialogs, Buttons, StdCtrls, Menus, ExtCtrls, DB;
 
 type
   TDateOrder = (doMDY, doDMY, doYMD);
@@ -102,7 +102,8 @@ uses
    PickRep,  { The Report Selection form }
    About,    { The About dialog box }
    IniFiles, { Delphi Unit for INI file support }
-   PickInvc; { The invoice number selection dialog }
+   PickInvc,
+  FireDAC.Comp.Client; { The invoice number selection dialog }
 
 {$R *.dfm}
 
@@ -206,7 +207,7 @@ begin
     the path is needed for the reports -- assumes alias is defined }
   ParamList := TStringList.Create;
   try
-    Session.GetAliasParams(MastData.Database.AliasName, ParamList);
+    FDManager.GetConnectionDefParams(MastData.Database.ConnectionDefName, ParamList);
     if MastData.Database.IsSQLBased then
       DBPath := ParamList.Values['SERVER NAME']
     else

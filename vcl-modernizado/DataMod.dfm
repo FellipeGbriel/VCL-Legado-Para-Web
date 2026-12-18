@@ -1,23 +1,23 @@
-object MastData: TMastData
+﻿object MastData: TMastData
   Left = 226
   Top = 94
   Height = 337
   Width = 409
-  object Database: TDatabase
-    AliasName = 'DBDEMOS'
+  object Database: TFDConnection
+    ConnectionDefName = 'DBDEMOS'
     Connected = True
-    DatabaseName = 'MAST'
+    ConnectionName = 'MAST'
     LoginPrompt = False
     Params.Strings = (
       'USER NAME=sysdba'
       'PASSWORD=masterkey')
-    SessionName = 'Default'
-    TransIsolation = tiDirtyRead
+
+    TxOptions.Isolation = xiDirtyRead
     Left = 324
     Top = 252
   end
-  object NextCust: TTable
-    DatabaseName = 'MAST'
+  object NextCust: TFDTable
+    ConnectionName = 'MAST'
     Exclusive = True
     TableName = 'NEXTCUST'
     Left = 156
@@ -26,13 +26,13 @@ object MastData: TMastData
       FieldName = 'NewCust'
     end
   end
-  object Parts: TTable
+  object Parts: TFDTable
     Active = True
     CachedUpdates = True
     BeforeOpen = PartsBeforeOpen
     OnCalcFields = PartsCalcFields
     OnUpdateError = EditUpdateError
-    DatabaseName = 'MAST'
+    ConnectionName = 'MAST'
     TableName = 'PARTS'
     Left = 20
     Top = 157
@@ -80,9 +80,9 @@ object MastData: TMastData
     Left = 88
     Top = 157
   end
-  object PartsQuery: TQuery
+  object PartsQuery: TFDQuery
     OnCalcFields = PartsQueryCalcFields
-    DatabaseName = 'MAST'
+    ConnectionName = 'MAST'
     SQL.Strings = (
       'select * from parts'
       ' where (parts.OnOrder > parts.OnHand)'
@@ -128,15 +128,15 @@ object MastData: TMastData
     Left = 90
     Top = 252
   end
-  object Vendors: TTable
+  object Vendors: TFDTable
     Active = True
-    DatabaseName = 'MAST'
-    ReadOnly = True
+    ConnectionName = 'MAST'
+    UpdateOptions.ReadOnly = True
     TableName = 'VENDORS'
     Left = 20
     Top = 252
   end
-  object Orders: TTable
+  object Orders: TFDTable
     Active = True
     CachedUpdates = True
     BeforeOpen = OrdersBeforeOpen
@@ -150,7 +150,7 @@ object MastData: TMastData
     AfterDelete = OrdersAfterDelete
     OnCalcFields = OrdersCalcFields
     OnNewRecord = OrdersNewRecord
-    DatabaseName = 'MAST'
+    ConnectionName = 'MAST'
     IndexFieldNames = 'OrderNo'
     TableName = 'ORDERS'
     Left = 20
@@ -259,13 +259,13 @@ object MastData: TMastData
     Left = 86
     Top = 12
   end
-  object CustByOrd: TTable
+  object CustByOrd: TFDTable
     Active = True
-    DatabaseName = 'MAST'
+    ConnectionName = 'MAST'
     IndexFieldNames = 'CustNo'
     MasterFields = 'CustNo'
     MasterSource = OrdersSource
-    ReadOnly = True
+    UpdateOptions.ReadOnly = True
     TableName = 'CUSTOMER'
     Left = 20
     Top = 60
@@ -321,7 +321,7 @@ object MastData: TMastData
     Left = 86
     Top = 60
   end
-  object Items: TTable
+  object Items: TFDTable
     Active = True
     CachedUpdates = True
     BeforeOpen = ItemsBeforeOpen
@@ -333,7 +333,7 @@ object MastData: TMastData
     AfterDelete = ItemsAfterDelete
     OnCalcFields = ItemsCalcFields
     OnNewRecord = ItemsNewRecord
-    DatabaseName = 'MAST'
+    ConnectionName = 'MAST'
     IndexFieldNames = 'OrderNo'
     MasterFields = 'OrderNo'
     MasterSource = OrdersSource
@@ -394,8 +394,8 @@ object MastData: TMastData
     Left = 86
     Top = 108
   end
-  object NextOrd: TTable
-    DatabaseName = 'MAST'
+  object NextOrd: TFDTable
+    ConnectionName = 'MAST'
     Exclusive = True
     TableName = 'NEXTORD'
     Left = 155
@@ -404,12 +404,12 @@ object MastData: TMastData
       FieldName = 'NewKey'
     end
   end
-  object Emps: TTable
+  object Emps: TFDTable
     Active = True
     OnCalcFields = EmpsCalcFields
-    DatabaseName = 'MAST'
+    ConnectionName = 'MAST'
     IndexFieldNames = 'EmpNo'
-    ReadOnly = True
+    UpdateOptions.ReadOnly = True
     TableName = 'EMPLOYEE'
     Left = 20
     Top = 204
@@ -443,9 +443,9 @@ object MastData: TMastData
     Left = 89
     Top = 204
   end
-  object LastItemQuery: TQuery
-    DatabaseName = 'MAST'
-    DataSource = OrdersSource
+  object LastItemQuery: TFDQuery
+    ConnectionName = 'MAST'
+    MasterSource = OrdersSource
     SQL.Strings = (
       'select max(ItemNo)  from Items'
       '  where OrderNo = :OrderNo')
@@ -453,13 +453,13 @@ object MastData: TMastData
     Left = 155
     Top = 108
   end
-  object Cust: TTable
+  object Cust: TFDTable
     Active = True
     CachedUpdates = True
     BeforeOpen = CustBeforeOpen
     BeforePost = CustBeforePost
     OnUpdateError = EditUpdateError
-    DatabaseName = 'MAST'
+    ConnectionName = 'MAST'
     TableName = 'CUSTOMER'
     Left = 236
     Top = 13
@@ -523,8 +523,8 @@ object MastData: TMastData
     Left = 312
     Top = 13
   end
-  object CustQuery: TQuery
-    DatabaseName = 'MAST'
+  object CustQuery: TFDQuery
+    ConnectionName = 'MAST'
     SQL.Strings = (
       'select Customer.CustNo, Customer.Company, '
       '         Customer.LastInvoiceDate, Customer.Phone '
@@ -562,14 +562,14 @@ object MastData: TMastData
     Left = 312
     Top = 108
   end
-  object OrdByCust: TTable
+  object OrdByCust: TFDTable
     Active = True
     OnCalcFields = OrdByCustCalcFields
-    DatabaseName = 'MAST'
+    ConnectionName = 'MAST'
     IndexFieldNames = 'CUSTNO'
     MasterFields = 'CUSTNO'
     MasterSource = CustMasterSrc
-    ReadOnly = True
+    UpdateOptions.ReadOnly = True
     TableName = 'ORDERS'
     Left = 236
     Top = 108
@@ -619,9 +619,9 @@ object MastData: TMastData
     Left = 312
     Top = 60
   end
-  object CustByComp: TTable
+  object CustByComp: TFDTable
     Active = True
-    DatabaseName = 'MAST'
+    ConnectionName = 'MAST'
     IndexFieldNames = 'Company'
     TableName = 'CUSTOMER'
     Left = 236
@@ -632,9 +632,9 @@ object MastData: TMastData
     Left = 312
     Top = 156
   end
-  object CustByLastInvQuery: TQuery
+  object CustByLastInvQuery: TFDQuery
     Active = True
-    DatabaseName = 'MAST'
+    ConnectionName = 'MAST'
     SQL.Strings = (
       'select * from customer'
       'order by'
@@ -643,66 +643,66 @@ object MastData: TMastData
     Top = 208
     object CustByLastInvQueryCustNo: TFloatField
       FieldName = 'CustNo'
-      Origin = '"CUSTOMER.DB".CustNo'
+
     end
     object CustByLastInvQueryCompany: TStringField
       FieldName = 'Company'
-      Origin = '"CUSTOMER.DB".Company'
+
       Size = 30
     end
     object CustByLastInvQueryAddr1: TStringField
       FieldName = 'Addr1'
-      Origin = '"CUSTOMER.DB".Addr1'
+
       Size = 30
     end
     object CustByLastInvQueryAddr2: TStringField
       FieldName = 'Addr2'
-      Origin = '"CUSTOMER.DB".Addr2'
+
       Size = 30
     end
     object CustByLastInvQueryCity: TStringField
       FieldName = 'City'
-      Origin = '"CUSTOMER.DB".City'
+
       Size = 15
     end
     object CustByLastInvQueryState: TStringField
       FieldName = 'State'
-      Origin = '"CUSTOMER.DB".State'
+
     end
     object CustByLastInvQueryZip: TStringField
       FieldName = 'Zip'
-      Origin = '"CUSTOMER.DB".Zip'
+
       Size = 10
     end
     object CustByLastInvQueryCountry: TStringField
       FieldName = 'Country'
-      Origin = '"CUSTOMER.DB".Country'
+
     end
     object CustByLastInvQueryPhone: TStringField
       FieldName = 'Phone'
-      Origin = '"CUSTOMER.DB".Phone'
+
       Size = 15
     end
     object CustByLastInvQueryFAX: TStringField
       FieldName = 'FAX'
-      Origin = '"CUSTOMER.DB".FAX'
+
       Size = 15
     end
     object CustByLastInvQueryTaxRate: TFloatField
       FieldName = 'TaxRate'
-      Origin = '"CUSTOMER.DB".TaxRate'
+
     end
     object CustByLastInvQueryContact: TStringField
       FieldName = 'Contact'
-      Origin = '"CUSTOMER.DB".Contact'
+
     end
     object CustByLastInvQueryLastInvoiceDate: TDateTimeField
       FieldName = 'LastInvoiceDate'
-      Origin = '"CUSTOMER.DB".LastInvoiceDate'
+
     end
   end
-  object OrdersByDateQuery: TQuery
-    DatabaseName = 'MAST'
+  object OrdersByDateQuery: TFDQuery
+    ConnectionName = 'MAST'
     SQL.Strings = (
       'select * from orders'
       'where '
@@ -717,96 +717,96 @@ object MastData: TMastData
     Top = 256
     object OrdersByDateQueryOrderNo: TFloatField
       FieldName = 'OrderNo'
-      Origin = '"ORDERS.DB".OrderNo'
+
     end
     object OrdersByDateQueryCustNo: TFloatField
       FieldName = 'CustNo'
-      Origin = '"ORDERS.DB".CustNo'
+
     end
     object OrdersByDateQuerySaleDate: TDateTimeField
       FieldName = 'SaleDate'
-      Origin = '"ORDERS.DB".SaleDate'
+
     end
     object OrdersByDateQueryShipDate: TDateTimeField
       FieldName = 'ShipDate'
-      Origin = '"ORDERS.DB".ShipDate'
+
     end
     object OrdersByDateQueryEmpNo: TIntegerField
       FieldName = 'EmpNo'
-      Origin = '"ORDERS.DB".EmpNo'
+
     end
     object OrdersByDateQueryShipToContact: TStringField
       FieldName = 'ShipToContact'
-      Origin = '"ORDERS.DB".ShipToContact'
+
     end
     object OrdersByDateQueryShipToAddr1: TStringField
       FieldName = 'ShipToAddr1'
-      Origin = '"ORDERS.DB".ShipToAddr1'
+
       Size = 30
     end
     object OrdersByDateQueryShipToAddr2: TStringField
       FieldName = 'ShipToAddr2'
-      Origin = '"ORDERS.DB".ShipToAddr2'
+
       Size = 30
     end
     object OrdersByDateQueryShipToCity: TStringField
       FieldName = 'ShipToCity'
-      Origin = '"ORDERS.DB".ShipToCity'
+
       Size = 15
     end
     object OrdersByDateQueryShipToState: TStringField
       FieldName = 'ShipToState'
-      Origin = '"ORDERS.DB".ShipToState'
+
     end
     object OrdersByDateQueryShipToZip: TStringField
       FieldName = 'ShipToZip'
-      Origin = '"ORDERS.DB".ShipToZip'
+
       Size = 10
     end
     object OrdersByDateQueryShipToCountry: TStringField
       FieldName = 'ShipToCountry'
-      Origin = '"ORDERS.DB".ShipToCountry'
+
     end
     object OrdersByDateQueryShipToPhone: TStringField
       FieldName = 'ShipToPhone'
-      Origin = '"ORDERS.DB".ShipToPhone'
+
       Size = 15
     end
     object OrdersByDateQueryShipVIA: TStringField
       FieldName = 'ShipVIA'
-      Origin = '"ORDERS.DB".ShipVIA'
+
       Size = 7
     end
     object OrdersByDateQueryPO: TStringField
       FieldName = 'PO'
-      Origin = '"ORDERS.DB".PO'
+
       Size = 15
     end
     object OrdersByDateQueryTerms: TStringField
       FieldName = 'Terms'
-      Origin = '"ORDERS.DB".Terms'
+
       Size = 6
     end
     object OrdersByDateQueryPaymentMethod: TStringField
       FieldName = 'PaymentMethod'
-      Origin = '"ORDERS.DB".PaymentMethod'
+
       Size = 7
     end
     object OrdersByDateQueryItemsTotal: TCurrencyField
       FieldName = 'ItemsTotal'
-      Origin = '"ORDERS.DB".ItemsTotal'
+
     end
     object OrdersByDateQueryTaxRate: TFloatField
       FieldName = 'TaxRate'
-      Origin = '"ORDERS.DB".TaxRate'
+
     end
     object OrdersByDateQueryFreight: TCurrencyField
       FieldName = 'Freight'
-      Origin = '"ORDERS.DB".Freight'
+
     end
     object OrdersByDateQueryAmountPaid: TCurrencyField
       FieldName = 'AmountPaid'
-      Origin = '"ORDERS.DB".AmountPaid'
+
     end
     object OrdersByDateQueryCompany: TStringField
       FieldName = 'Company'

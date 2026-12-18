@@ -1,4 +1,4 @@
-
+﻿
 //---------------------------------------------------------------------------
 
 // This software is Copyright (c) 2015 Embarcadero Technologies, Inc. 
@@ -15,7 +15,7 @@ interface
 
 uses
   SysUtils, Winapi.Windows, Winapi.Messages, Classes, Graphics, Controls,
-  Forms, Dialogs, Bde.DBTables, DB, StdCtrls, ExtCtrls, Grids, DBGrids, Buttons;
+  Forms, Dialogs, DB, StdCtrls, ExtCtrls, Grids, DBGrids, Buttons;
 
 type
   TSearchDlg = class(TForm)
