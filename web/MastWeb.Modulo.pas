@@ -58,6 +58,7 @@ begin
   GLogLock.Enter;
   try
     WriteLn(ErrOutput, FormatDateTime('yyyy-mm-dd hh:nn:ss', Now) + ' [ERRO] ' + AMensagem);
+    Flush(ErrOutput); // sem isto, com a saída redirecionada o erro fica no buffer
   finally
     GLogLock.Leave;
   end;

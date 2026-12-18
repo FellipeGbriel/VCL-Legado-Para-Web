@@ -547,9 +547,29 @@ Compile pela IDE e corrija até passar.
 Quando terminar, salve um resumo em ..\roteiro\kai-resposta-06.md com: os arquivos criados e o papel de cada um, o caminho de uma requisição de /login até a página inicial, o que você testou, o que NÃO testou e as suas dúvidas.
 ```
 
-**Resposta do Kai:** (pendente)
+**Resposta do Kai:** texto integral em `roteiro/kai-resposta-06.md`. Compilou (0 erros, 0 avisos) e, pela primeira vez,
+**testou o programa em execução**, com 15 verificações próprias.
 
-**Revisão:** (pendente)
+**Prints:** `kai-19-resposta-servidor.png`, `kai-20-projeto-mastweb.png`; telas `web-01-login`, `web-02-login-erro`,
+`web-03-inicio`, `web-04-404` e `web-05-celular`.
+
+**Revisão:** aceito com **uma linha** de correção (versão do Kai: commit `2ad48fc`).
+
+- Teste de aceitação: 34 verificações, 0 falhas, incluindo 60 acessos simultâneos e a página 500.
+- No Chrome: HTMX carregado, cookie de sessão invisível ao JavaScript, sem rolagem lateral no celular.
+- Além do pedido: página de erro reserva, para o caso de o próprio template de erro falhar, e comparação de senha
+  em tempo constante.
+
+**Correção:** com a saída do console redirecionada para um arquivo, o registro de erro ficava na memória e se perdia se o
+servidor fosse encerrado à força. `Flush(ErrOutput)` depois de cada registro resolve.
+
+**Ponto aceito:** depois de uma senha errada, o `returnUrl` se perde, e o usuário cai na página inicial. O Kai explicou a
+causa no fonte (`TWebFormsAuthenticator.Redirect`). Não vale a complexidade de contornar.
+
+**Lições:**
+
+1. Pedir "o que você NÃO testou" deu o roteiro da revisão: o Kai listou a página 500, o navegador e a carga.
+2. Prompt com as armadilhas já conhecidas evitou retrabalho: nenhuma delas apareceu no código.
 
 ---
 
