@@ -168,24 +168,76 @@ Quando terminar, salve um resumo da sua resposta (o que criou, decisões tomadas
 
 ---
 
-## Passo 3 (planejado): trocar o BDE por FireDAC no código
+## Passo 3: Trocar o BDE por FireDAC no código
 
-**Ferramenta oficial primeiro, Kai depois.** A conversão mecânica do código (`TDatabase` →
-`TFDConnection`, `TTable` → `TFDTable`, `TQuery` → `TFDQuery`, uses, propriedades nos .dfm)
-será feita com o **reFind**, que vem na instalação (`bin\reFind.exe`, utilitário de busca e
-troca com PCRE, v2.5), usando as regras oficiais `FireDAC_Migrate_BDE.txt`:
+### 3a. reFind: a conversão mecânica (sem IA)
+
+O `reFind.exe` vem na instalação (`bin\`). A versão do RAD Studio 13.2 é a **2.11.1**. Regras
+oficiais: `FireDAC_Migrate_BDE.txt`. Comando, dentro de `vcl-modernizado\`:
 
 ```text
-reFind *.pas *.dfm /X:FireDAC_Migrate_BDE.txt
+reFind.exe *.pas *.dfm /X:..\original\FireDAC_Migrate_BDE.txt /B:2
 ```
 
-Opções úteis: `/C` deixa o código antigo como comentário; `/B:1|2` controla o .bak;
-`/S` processa subpastas. Formatos de regra: `#unuse <unit>`, `#remove <propriedade>`,
-`#migrate [<classe> :] <antigo> -> <novo> [, <unit>]` e linhas `<busca> -> <troca>`.
-O sample traz `migrate.bat` com exatamente esse uso. Há também regras oficiais para
-ADO (`FireDAC_Migrate_ADO.txt`), dbExpress (`..._DBX.txt`) e IBX (`..._IBX.txt`),
-em `Samples\Object Pascal\Database\FireDAC\Tool\reFind\`.
+`/B:2` não cria .bak (o git já guarda o antes). Saída completa em `roteiro/refind-saida.txt`.
+Na 2.11.1 existe `/V:0|1|2` para o nível de mensagens, e a ajuda não lista mais `/Q`, que
+aparece em documentação da versão 2.5. Há regras prontas também para ADO, dbExpress e IBX, em
+`Samples\Object Pascal\Database\FireDAC\Tool\reFind\`.
 
-O Kai entra depois do reFind: revisar o diff, ajustar o que a regra não cobre
-(`Session`, `ApplyUpdates` em lote, `TDBDataSet`, SQL `descending`, conexão SQLite) e
-compilar. No livro, isso ensina a combinar uma ferramenta determinística com a IA.
+**Resultado:** 10 arquivos alterados (134 linhas incluídas, 129 removidas). Sobrou **um único erro de
+compilação**:
+
+```text
+DataMod.pas(287) Error: E2003 Undeclared identifier: 'AddStandardAlias'
+```
+
+**O que a ferramenta não resolve, porque exige entender o projeto:**
+
+- caminho e driver da conexão (o alias `DBDEMOS` deixou de existir);
+- `TFloatField` sobre colunas `INT`: compila, mas falha ao abrir (`TDataSet.CheckFieldCompatibility`);
+- `order by ... descending`, inválido no SQLite;
+- `Params.Data` em formato binário do BDE;
+- opção InterBase e ReportSmith, que não fazem mais sentido.
+
+Também deixou linhas em branco no .dfm, no lugar das propriedades `Origin` removidas.
+
+**Lição:** ferramenta determinística primeiro, IA depois. O diff do reFind é previsível e igual para
+todo mundo; a IA fica com a parte que exige entendimento.
+
+### 3b. Kai: o que exige entendimento
+
+**Correção ao diagnóstico do Kai:** o RISCO 13 dizia que `TFDConnection` não tem
+`ApplyUpdates([ds1, ds2, ...])`. Tem: está em `FireDAC.Comp.Client.pas`, marcado como deprecated.
+A diferença real é outra: ele não confere quantos registros falharam antes do `Commit`.
+
+**Prompt:**
+
+```text
+Os dados já estão em SQLite (..\dados\mastapp.db) e eu já rodei o reFind.exe com as regras oficiais FireDAC_Migrate_BDE.txt neste projeto. As classes do BDE já foram trocadas pelas do FireDAC. Releia DataMod.pas, DataMod.dfm e MAIN.PAS, porque eles mudaram desde o diagnóstico.
+
+Objetivo desta etapa: fazer o projeto mastapp.dproj compilar e funcionar com FireDAC + SQLite, com o mesmo comportamento de antes. Mude o mínimo possível.
+
+O que já sei que falta:
+
+1. DataMod.pas não compila: FDManager.AddStandardAlias não existe.
+2. Conexão: use SQLite no arquivo ..\dados\mastapp.db, relativo à pasta do executável, com LockingMode=Normal (um servidor web vai abrir o mesmo arquivo depois). Se o arquivo não existir, mostre uma mensagem clara. Tire usuário e senha do .dfm.
+3. Deixe a conexão com Connected = False e os datasets com Active = False no .dfm. Abra em tempo de execução, na criação do DataModule, os mesmos datasets que antes tinham Active = True.
+4. Tipos de campo: no SQLite, CustNo, OrderNo, ItemNo, PartNo, VendorNo, OnHand, OnOrder, NewCust e NewKey são INT, mas o projeto declara TFloatField. Isso gera "Type mismatch" ao abrir. Troque esses campos para TIntegerField no .pas e no .dfm e ajuste o código que depende do tipo, como o cast "Fields[0] as TFloatField" em BrCstOrd.pas.
+5. SQL: "descending" não existe no SQLite.
+6. Revise Params.Data dos TFDQuery (formato binário do BDE), Exclusive = True em NextCust e NextOrd, e as linhas em branco que o reFind deixou no .dfm.
+7. CachedUpdates: TFDConnection.ApplyUpdates([...]) existe no FireDAC, marcado como deprecated, e pode continuar em uso. Mas confira em FireDAC.Comp.Client.pas o que acontece quando um registro falha: a gravação não pode ser confirmada com erro sem avisar o usuário.
+8. Não existe mais opção de dados remotos em InterBase. Remova UseRemoteData e os itens de menu correspondentes, e o código do ReportSmith em MAIN.PAS (UpdateRSConnect e InitRSRUN).
+
+O que NÃO fazer nesta etapa:
+- Não separe as regras de negócio em outras units. Isso fica para a próxima etapa.
+- Não corrija os bugs de regra de negócio do diagnóstico. Só liste os que encontrar no caminho.
+- Não renomeie componentes, DataSources ou campos, e não mude o visual dos formulários.
+
+Se você tiver como compilar pela IDE, compile e corrija até passar. Se não tiver, diga isso claramente.
+
+Quando terminar, salve um resumo em ..\roteiro\kai-resposta-03.md com: cada arquivo alterado e o motivo, o que você testou e o que não testou, e as suas dúvidas.
+```
+
+**Resposta do Kai:** (pendente)
+
+**Revisão:** (pendente)
