@@ -1,0 +1,140 @@
+@LayoutPage base.html
+<section class="cartao">
+  <div class="cabecalho-secao">
+    <h1>Pedido @pedido.OrderNo</h1>
+    <div class="acoes-cabecalho">
+      <a class="btn-secundario" href="/pedidos">Voltar para pedidos</a>
+    </div>
+  </div>
+
+  <div class="detalhe-grade">
+    <div class="detalhe-bloco">
+      <h2>Dados do pedido</h2>
+      <dl class="lista-detalhes">
+        <div class="detalhe-linha">
+          <dt>Número</dt>
+          <dd>@pedido.OrderNo</dd>
+        </div>
+        @if pedido.SaleDate {
+        <div class="detalhe-linha">
+          <dt>Data da venda</dt>
+          <dd>@pedido.SaleDate</dd>
+        </div>
+        }
+        <div class="detalhe-linha">
+          <dt>Data de envio</dt>
+          <dd>@if pedido.ShipDate { @pedido.ShipDate } @else { Não enviado }</dd>
+        </div>
+        <div class="detalhe-linha">
+          <dt>Cliente</dt>
+          <dd>@if pedido.ClienteCadastrado { <a href="/clientes/editar?id=@pedido.CustNo">@pedido.Cliente</a> } @else { @pedido.Cliente }</dd>
+        </div>
+        <div class="detalhe-linha">
+          <dt>Vendedor</dt>
+          <dd><span id="vendedor">@pedido.Vendedor</span></dd>
+        </div>
+        @if pedido.ShipVia {
+        <div class="detalhe-linha">
+          <dt>Forma de envio</dt>
+          <dd>@pedido.ShipVia</dd>
+        </div>
+        }
+        @if pedido.Terms {
+        <div class="detalhe-linha">
+          <dt>Condições</dt>
+          <dd>@pedido.Terms</dd>
+        </div>
+        }
+        @if pedido.PaymentMethod {
+        <div class="detalhe-linha">
+          <dt>Forma de pagamento</dt>
+          <dd>@pedido.PaymentMethod</dd>
+        </div>
+        }
+        @if pedido.PO {
+        <div class="detalhe-linha">
+          <dt>Ordem de compra (PO)</dt>
+          <dd>@pedido.PO</dd>
+        </div>
+        }
+      </dl>
+    </div>
+
+    @if pedido.TemEnderecoEntrega {
+    <div class="detalhe-bloco">
+      <h2>Endereço de entrega</h2>
+      <div class="endereco-entrega">
+        @ForEach (var linha in endereco) {
+        <div>@linha.Texto</div>
+        }
+      </div>
+    </div>
+    }
+  </div>
+
+  <h2 class="subtitulo-secao">Itens do pedido</h2>
+
+  @if pedido.TemDiferencaTotal {
+  <p id="aviso-total" class="alerta alerta-aviso" role="note">
+    O total gravado dos itens (@pedido.ItemsTotalTexto) difere da soma calculada pelos preços atuais das peças (@pedido.SomaItensAtuaisTexto), pois o preço de uma ou mais peças foi alterado após a venda. Os totais abaixo preservam o valor gravado no pedido.
+  </p>
+  }
+
+  <div class="tabela-container">
+    <table class="tabela-clientes tabela-itens">
+      <thead>
+        <tr>
+          <th class="col-numero">Peça</th>
+          <th>Descrição</th>
+          <th class="col-numero">Quantidade</th>
+          <th class="col-numero">Preço</th>
+          <th class="col-numero">Desconto</th>
+          <th class="col-numero">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if pedido.SemItens {
+        <tr class="linha-vazia">
+          <td colspan="6">Nenhum item registrado neste pedido.</td>
+        </tr>
+        } @else {
+        @ForEach (var item in itens) {
+        <tr>
+          <td class="col-numero">@item.PartNo</td>
+          <td>@item.Descricao</td>
+          <td class="col-numero">@item.Qty</td>
+          <td class="col-numero">@item.PrecoTexto</td>
+          <td class="col-numero">@item.DescontoTexto</td>
+          <td class="col-numero total-item">@item.TotalTexto</td>
+        </tr>
+        }
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="resumo-container">
+    <dl class="resumo-pedido">
+      <div class="resumo-linha">
+        <dt>Total dos itens</dt>
+        <dd id="valor-itens" class="col-numero">@pedido.ItemsTotalTexto</dd>
+      </div>
+      <div class="resumo-linha">
+        <dt>Imposto (@pedido.TaxRateTexto)</dt>
+        <dd id="valor-imposto" class="col-numero">@pedido.TaxTotalTexto</dd>
+      </div>
+      <div class="resumo-linha">
+        <dt>Frete</dt>
+        <dd id="valor-frete" class="col-numero">@pedido.FreightTexto</dd>
+      </div>
+      <div class="resumo-linha">
+        <dt>Valor pago</dt>
+        <dd id="valor-pago" class="col-numero">@pedido.AmountPaidTexto</dd>
+      </div>
+      <div class="resumo-linha resumo-destaque">
+        <dt>Valor devido</dt>
+        <dd id="valor-devido" class="col-numero">@pedido.AmountDueTexto</dd>
+      </div>
+    </dl>
+  </div>
+</section>

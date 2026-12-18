@@ -1,0 +1,66 @@
+@LayoutPage base.html
+<section class="cartao">
+  <div class="cabecalho-secao">
+    <h1>Pedidos</h1>
+  </div>
+
+  @if estado.TemCliente {
+  <div class="filtro-ativo">
+    <span>Filtrado pelo cliente: <strong>@estado.ClienteNome</strong> (@estado.ClienteId)</span>
+    <a class="btn-remover-filtro" href="@estado.UrlSemCliente">Remover filtro</a>
+  </div>
+  }
+
+  <form
+    method="get"
+    action="/pedidos"
+    id="form-filtros-pedidos"
+    class="filtros-pedidos"
+    hx-get="/pedidos"
+    hx-target="#linhas"
+    hx-sync="this:replace"
+    hx-push-url="true"
+    hx-trigger="input changed delay:300ms from:#busca-pedidos, search from:#busca-pedidos, change delay:300ms from:#filtro-de, change delay:300ms from:#filtro-ate, submit">
+    @if estado.TemCliente {
+    <input type="hidden" name="cliente" value="@estado.ClienteId">
+    }
+    <div class="campo filtro-busca">
+      <label for="busca-pedidos">Buscar</label>
+      <input
+        type="search"
+        id="busca-pedidos"
+        name="q"
+        value="@estado.Busca"
+        placeholder="Empresa ou número do pedido...">
+    </div>
+    <div class="campo filtro-data">
+      <label for="filtro-de">De</label>
+      <input type="date" id="filtro-de" name="de" value="@estado.De">
+    </div>
+    <div class="campo filtro-data">
+      <label for="filtro-ate">Até</label>
+      <input type="date" id="filtro-ate" name="ate" value="@estado.Ate">
+    </div>
+    <div class="filtro-acao">
+      <button type="submit" class="btn-secundario">Filtrar</button>
+    </div>
+  </form>
+
+  <div class="tabela-container">
+    <table class="tabela-clientes tabela-pedidos">
+      <thead>
+        <tr>
+          <th class="col-numero">Número</th>
+          <th>Data</th>
+          <th>Cliente</th>
+          <th>Pagamento</th>
+          <th class="col-numero">Total dos itens</th>
+          <th class="col-numero">Valor devido</th>
+        </tr>
+      </thead>
+      <tbody id="linhas">
+        @Import pedidos-linhas.html
+      </tbody>
+    </table>
+  </div>
+</section>

@@ -39,6 +39,10 @@ type
       Response: TWebResponse; var Handled: Boolean);
     procedure actClientesEditarPostAction(Sender: TObject; Request: TWebRequest;
       Response: TWebResponse; var Handled: Boolean);
+    procedure actPedidosAction(Sender: TObject; Request: TWebRequest;
+      Response: TWebResponse; var Handled: Boolean);
+    procedure actPedidosVerAction(Sender: TObject; Request: TWebRequest;
+      Response: TWebResponse; var Handled: Boolean);
     procedure actNaoEncontradoAction(Sender: TObject; Request: TWebRequest;
       Response: TWebResponse; var Handled: Boolean);
   private
@@ -63,7 +67,8 @@ implementation
 {$R *.dfm}
 
 uses
-  System.Generics.Collections, System.IOUtils, System.SyncObjs, MastWeb.Dados;
+  System.Generics.Collections, System.IOUtils, System.NetEncoding,
+  System.SyncObjs, MastWeb.Dados, MastWeb.DadosPedidos;
 
 type
   TEstadoListaClientes = class
@@ -75,6 +80,33 @@ type
     property Busca: string read FBusca write FBusca;
     property TemMais: Boolean read FTemMais write FTemMais;
     property SemResultados: Boolean read FSemResultados write FSemResultados;
+  end;
+
+  TEstadoListaPedidos = class
+  private
+    FBusca: string;
+    FDe: string;
+    FAte: string;
+    FTemCliente: Boolean;
+    FClienteId: Integer;
+    FClienteNome: string;
+    FUrlSemCliente: string;
+    FTemMais: Boolean;
+    FSemResultados: Boolean;
+    FTemErro: Boolean;
+    FErro: string;
+  public
+    property Busca: string read FBusca write FBusca;
+    property De: string read FDe write FDe;
+    property Ate: string read FAte write FAte;
+    property TemCliente: Boolean read FTemCliente write FTemCliente;
+    property ClienteId: Integer read FClienteId write FClienteId;
+    property ClienteNome: string read FClienteNome write FClienteNome;
+    property UrlSemCliente: string read FUrlSemCliente write FUrlSemCliente;
+    property TemMais: Boolean read FTemMais write FTemMais;
+    property SemResultados: Boolean read FSemResultados write FSemResultados;
+    property TemErro: Boolean read FTemErro write FTemErro;
+    property Erro: string read FErro write FErro;
   end;
 
   TFormularioCliente = class
@@ -168,6 +200,62 @@ begin
   ACustNo := 0;
   LTexto := Request.QueryFields.Values['id'].Trim;
   Result := (not LTexto.IsEmpty) and TryStrToInt(LTexto, ACustNo);
+end;
+
+function TentarLerNumeroPositivo(const ATexto: string; out AValor: Integer): Boolean;
+var
+  LLimpo: string;
+begin
+  AValor := 0;
+  LLimpo := ATexto.Trim;
+  Result := (not LLimpo.IsEmpty) and TryStrToInt(LLimpo, AValor) and (AValor > 0);
+end;
+
+function TentarParsearDataIso(const ATexto: string; out AData: TDateTime): Boolean;
+var
+  I: Integer;
+  LAno, LMes, LDia: Integer;
+begin
+  AData := 0;
+  if (Length(ATexto) <> 10) or (ATexto[5] <> '-') or (ATexto[8] <> '-') then
+    Exit(False);
+  for I := 1 to 10 do
+    if (I <> 5) and (I <> 8) and not CharInSet(ATexto[I], ['0'..'9']) then
+      Exit(False);
+  if not TryStrToInt(Copy(ATexto, 1, 4), LAno) or
+     not TryStrToInt(Copy(ATexto, 6, 2), LMes) or
+     not TryStrToInt(Copy(ATexto, 9, 2), LDia) then
+    Exit(False);
+  if (LAno < 1) or (LAno > 9999) or (LMes < 1) or (LMes > 12) or
+     (LDia < 1) or (LDia > 31) then
+    Exit(False);
+  Result := TryEncodeDate(Word(LAno), Word(LMes), Word(LDia), AData);
+end;
+
+function MontarUrlSemCliente(const ABusca, ADe, AAte: string): string;
+var
+  LParams: TStringList;
+  I: Integer;
+begin
+  LParams := TStringList.Create;
+  try
+    if not ABusca.Trim.IsEmpty then
+      LParams.Add('q=' + TNetEncoding.URL.EncodeQuery(ABusca));
+    if not ADe.IsEmpty then
+      LParams.Add('de=' + TNetEncoding.URL.EncodeQuery(ADe));
+    if not AAte.IsEmpty then
+      LParams.Add('ate=' + TNetEncoding.URL.EncodeQuery(AAte));
+    if LParams.Count = 0 then
+      Result := '/pedidos'
+    else
+    begin
+      Result := '/pedidos?' + LParams[0];
+      for I := 1 to LParams.Count - 1 do
+        Result := Result + '&' + LParams[I];
+    end;
+  finally
+    LParams.Free;
+  end;
 end;
 
 function LerDadosFormularioCliente(Request: TWebRequest): TDadosCliente;
@@ -511,6 +599,158 @@ begin
 
   EnviarFormularioCliente(Response, True, LCustNo, LDados, LUltimaFatura,
     False, LErros, 422);
+  Handled := True;
+end;
+
+procedure TMastWebModule.actPedidosAction(Sender: TObject;
+  Request: TWebRequest; Response: TWebResponse; var Handled: Boolean);
+var
+  LBusca: string;
+  LDeTexto: string;
+  LAteTexto: string;
+  LClienteTexto: string;
+  LClienteId: Integer;
+  LClienteNome: string;
+  LFiltro: TFiltroPedidos;
+  LErro: string;
+  LPedidos: TObjectList<TPedidoResumo>;
+  LTemMais: Boolean;
+  LEhHtmx: Boolean;
+  LStatus: Integer;
+  LConfigurar: TProc<TWebStencilsProcessor>;
+begin
+  LFiltro := Default(TFiltroPedidos);
+  LClienteTexto := Request.QueryFields.Values['cliente'].Trim;
+  if not LClienteTexto.IsEmpty then
+  begin
+    if not TentarLerNumeroPositivo(LClienteTexto, LClienteId) then
+    begin
+      EnviarPagina(Response, 'nao-encontrado.html', 'Página não encontrada', 404);
+      Handled := True;
+      Exit;
+    end;
+    LFiltro.TemCliente := True;
+    LFiltro.CustNo := LClienteId;
+  end;
+
+  LBusca := Request.QueryFields.Values['q'];
+  LDeTexto := Request.QueryFields.Values['de'].Trim;
+  LAteTexto := Request.QueryFields.Values['ate'].Trim;
+  LFiltro.Busca := LBusca;
+  LErro := '';
+
+  if not LDeTexto.IsEmpty then
+  begin
+    if TentarParsearDataIso(LDeTexto, LFiltro.DataInicial) then
+      LFiltro.TemDataInicial := True
+    else
+      LErro := 'Data inicial inválida. Use o formato aaaa-mm-dd.';
+  end;
+
+  if LErro.IsEmpty and (not LAteTexto.IsEmpty) then
+  begin
+    if TentarParsearDataIso(LAteTexto, LFiltro.DataFinal) then
+      LFiltro.TemDataFinal := True
+    else
+      LErro := 'Data final inválida. Use o formato aaaa-mm-dd.';
+  end;
+
+  if LErro.IsEmpty and LFiltro.TemDataInicial and LFiltro.TemDataFinal then
+  begin
+    try
+      ValidarPeriodoDatas(LFiltro.DataInicial, LFiltro.DataFinal);
+    except
+      on EMastNegocio do
+        LErro := 'A data final não pode ser anterior à data inicial';
+    end;
+  end;
+
+  Response.SetCustomHeader('Vary', 'HX-Request, HX-History-Restore-Request');
+  Response.SetCustomHeader('Cache-Control', 'no-store');
+
+  LEhHtmx := (not Request.GetFieldByName('HX-Request').Trim.IsEmpty) and
+    Request.GetFieldByName('HX-History-Restore-Request').Trim.IsEmpty;
+
+  LClienteNome := '';
+  if LFiltro.TemCliente and (not LEhHtmx) then
+    LClienteNome := ObterNomeClienteFiltro(LFiltro.CustNo);
+
+  LTemMais := False;
+  if LErro.IsEmpty then
+    LPedidos := ListarPedidos(LFiltro, LTemMais)
+  else
+    LPedidos := TObjectList<TPedidoResumo>.Create(True);
+  try
+    if LErro.IsEmpty then
+      LStatus := 200
+    else if LEhHtmx then
+      LStatus := 200
+    else
+      LStatus := 422;
+
+    LConfigurar :=
+      procedure(AProc: TWebStencilsProcessor)
+      var
+        LEstado: TEstadoListaPedidos;
+      begin
+        LEstado := TEstadoListaPedidos.Create;
+        LEstado.Busca := LBusca;
+        LEstado.De := LDeTexto;
+        LEstado.Ate := LAteTexto;
+        LEstado.TemCliente := LFiltro.TemCliente;
+        LEstado.ClienteId := LFiltro.CustNo;
+        LEstado.ClienteNome := LClienteNome;
+        LEstado.UrlSemCliente := MontarUrlSemCliente(LBusca, LDeTexto, LAteTexto);
+        LEstado.TemMais := LTemMais;
+        LEstado.SemResultados := LPedidos.Count = 0;
+        LEstado.TemErro := not LErro.IsEmpty;
+        LEstado.Erro := LErro;
+        AProc.AddVar('estado', LEstado, True);
+        AProc.AddVar('pedidos', LPedidos, False);
+      end;
+
+    if LEhHtmx then
+      EnviarPagina(Response, 'pedidos-linhas.html', '', LStatus, LConfigurar)
+    else
+      EnviarPagina(Response, 'pedidos.html', 'Pedidos', LStatus, LConfigurar);
+  finally
+    LPedidos.Free;
+  end;
+  Handled := True;
+end;
+
+procedure TMastWebModule.actPedidosVerAction(Sender: TObject;
+  Request: TWebRequest; Response: TWebResponse; var Handled: Boolean);
+var
+  LOrderNo: Integer;
+  LPedido: TPedidoDetalhe;
+begin
+  if not TentarLerNumeroPositivo(Request.QueryFields.Values['id'], LOrderNo) then
+  begin
+    EnviarPagina(Response, 'nao-encontrado.html', 'Página não encontrada', 404);
+    Handled := True;
+    Exit;
+  end;
+
+  LPedido := ObterPedidoDetalhe(LOrderNo);
+  if LPedido = nil then
+  begin
+    EnviarPagina(Response, 'nao-encontrado.html', 'Página não encontrada', 404);
+    Handled := True;
+    Exit;
+  end;
+  try
+    EnviarPagina(Response, 'pedido-detalhe.html',
+      Format('Pedido %d', [LPedido.OrderNo]), 200,
+      procedure(AProc: TWebStencilsProcessor)
+      begin
+        AProc.AddVar('pedido', LPedido, False);
+        AProc.AddVar('endereco', LPedido.EnderecoEntrega, False);
+        AProc.AddVar('itens', LPedido.Itens, False);
+      end);
+  finally
+    LPedido.Free;
+  end;
   Handled := True;
 end;
 

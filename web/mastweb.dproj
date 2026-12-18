@@ -81,6 +81,8 @@
         </DCCReference>
         <DCCReference Include="MastWeb.Dados.pas"/>
         <DCCReference Include="..\vcl-modernizado\negocio\MastApp.Negocio.Clientes.pas"/>
+        <DCCReference Include="MastWeb.DadosPedidos.pas"/>
+        <DCCReference Include="..\vcl-modernizado\negocio\MastApp.Negocio.Pedidos.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

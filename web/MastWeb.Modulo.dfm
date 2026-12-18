@@ -44,6 +44,18 @@ object MastWebModule: TMastWebModule
       OnAction = actClientesEditarPostAction
     end
     item
+      MethodType = mtGet
+      Name = 'actPedidos'
+      PathInfo = '/pedidos'
+      OnAction = actPedidosAction
+    end
+    item
+      MethodType = mtGet
+      Name = 'actPedidosVer'
+      PathInfo = '/pedidos/ver'
+      OnAction = actPedidosVerAction
+    end
+    item
       Default = True
       Name = 'actNaoEncontrado'
       OnAction = actNaoEncontradoAction

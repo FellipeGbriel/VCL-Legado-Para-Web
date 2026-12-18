@@ -1,0 +1,27 @@
+@if estado.TemErro {
+<tr class="linha-erro">
+  <td colspan="6"><div class="alerta alerta-erro alerta-tabela" role="alert">@estado.Erro</div></td>
+</tr>
+} @else {
+@if estado.SemResultados {
+<tr class="linha-vazia">
+  <td colspan="6">Nenhum pedido encontrado</td>
+</tr>
+} @else {
+@ForEach (var pedido in pedidos) {
+<tr>
+  <td class="col-numero"><a href="/pedidos/ver?id=@pedido.OrderNo">@pedido.OrderNo</a></td>
+  <td>@pedido.SaleDate</td>
+  <td>@pedido.Cliente</td>
+  <td>@pedido.PaymentMethod</td>
+  <td class="col-numero">@pedido.ItemsTotalTexto</td>
+  <td class="col-numero">@pedido.AmountDueTexto</td>
+</tr>
+}
+@if estado.TemMais {
+<tr class="linha-aviso">
+  <td colspan="6">Mostrando os 50 primeiros resultados. Refine os filtros para encontrar outros pedidos.</td>
+</tr>
+}
+}
+}

@@ -10,7 +10,9 @@ uses
   IdHTTPWebBrokerBridge,
   MastWeb.Modulo in 'MastWeb.Modulo.pas' {MastWebModule: TWebModule},
   MastWeb.Dados in 'MastWeb.Dados.pas',
-  MastApp.Negocio.Clientes in '..\vcl-modernizado\negocio\MastApp.Negocio.Clientes.pas';
+  MastApp.Negocio.Clientes in '..\vcl-modernizado\negocio\MastApp.Negocio.Clientes.pas',
+  MastWeb.DadosPedidos in 'MastWeb.DadosPedidos.pas',
+  MastApp.Negocio.Pedidos in '..\vcl-modernizado\negocio\MastApp.Negocio.Pedidos.pas';
 
 {$R *.res}
 

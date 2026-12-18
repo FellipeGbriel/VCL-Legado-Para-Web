@@ -3,7 +3,8 @@
 interface
 
 uses
-  System.SysUtils, System.Generics.Collections, MastApp.Negocio.Clientes;
+  System.SysUtils, System.Generics.Collections, Data.DB, FireDAC.Comp.Client,
+  MastApp.Negocio.Clientes;
 
 const
   CLimiteListagemClientes = 50;
@@ -26,6 +27,12 @@ type
     property LastInvoiceDate: string read FLastInvoiceDate write FLastInvoiceDate;
   end;
 
+function CriarConexao: TFDConnection;
+function EscaparLike(const ATexto: string): string;
+function FormatarDataBR(AData: TDateTime): string;
+function FormatarDataCampo(ACampo: TField): string;
+function FormatarMoeda(AValor: Currency): string;
+function FormatarPercentual(AValor: Double): string;
 function ListarClientes(const ABusca: string;
   out ATemMais: Boolean): TObjectList<TClienteResumo>;
 function ObterCliente(ACustNo: Integer; out ADados: TDadosCliente;
@@ -40,13 +47,13 @@ function FormatarTaxRate(AValor: Double): string;
 implementation
 
 uses
-  System.IOUtils, Data.DB,
+  System.IOUtils,
   FireDAC.Stan.Intf, FireDAC.Stan.Option, FireDAC.Stan.Error, FireDAC.UI.Intf,
   FireDAC.Phys.Intf, FireDAC.Stan.Def, FireDAC.Stan.Pool, FireDAC.Stan.Async,
   FireDAC.Stan.ExprFuncs, FireDAC.Phys, FireDAC.Phys.SQLite,
   FireDAC.Phys.SQLiteDef, FireDAC.Phys.SQLiteWrapper.Stat,
   FireDAC.ConsoleUI.Wait, FireDAC.Stan.Param, FireDAC.DatS,
-  FireDAC.DApt.Intf, FireDAC.DApt, FireDAC.Comp.DataSet, FireDAC.Comp.Client;
+  FireDAC.DApt.Intf, FireDAC.DApt, FireDAC.Comp.DataSet;
 
 function CaminhoBancoDados: string;
 begin
@@ -88,11 +95,40 @@ begin
     .Replace('_', '\_', [rfReplaceAll]);
 end;
 
-function FormatarDataUltimaFatura(ACampo: TField): string;
+function FormatarDataBR(AData: TDateTime): string;
+var
+  LFmt: TFormatSettings;
+begin
+  LFmt := TFormatSettings.Invariant;
+  LFmt.DateSeparator := '/';
+  Result := FormatDateTime('dd/mm/yyyy', AData, LFmt);
+end;
+
+function FormatarDataCampo(ACampo: TField): string;
 begin
   if (ACampo = nil) or ACampo.IsNull or ACampo.AsString.Trim.IsEmpty then
     Exit('');
-  Result := FormatDateTime('dd/mm/yyyy', ACampo.AsDateTime);
+  Result := FormatarDataBR(ACampo.AsDateTime);
+end;
+
+function FormatarMoeda(AValor: Currency): string;
+var
+  LFmt: TFormatSettings;
+begin
+  LFmt := TFormatSettings.Invariant;
+  LFmt.ThousandSeparator := '.';
+  LFmt.DecimalSeparator := ',';
+  Result := FormatFloat('#,##0.00', AValor, LFmt);
+end;
+
+function FormatarPercentual(AValor: Double): string;
+var
+  LFmt: TFormatSettings;
+begin
+  LFmt := TFormatSettings.Invariant;
+  LFmt.ThousandSeparator := '.';
+  LFmt.DecimalSeparator := ',';
+  Result := FormatFloat('#,##0.00', AValor, LFmt) + '%';
 end;
 
 function FormatarTaxRate(AValor: Double): string;
@@ -188,7 +224,7 @@ begin
           LItem.City := LQuery.FieldByName('City').AsString;
           LItem.Country := LQuery.FieldByName('Country').AsString;
           LItem.Phone := LQuery.FieldByName('Phone').AsString;
-          LItem.LastInvoiceDate := FormatarDataUltimaFatura(
+          LItem.LastInvoiceDate := FormatarDataCampo(
             LQuery.FieldByName('LastInvoiceDate'));
           Result.Add(LItem);
           LQuery.Next;
@@ -244,7 +280,7 @@ begin
       else
         ADados.TaxRate := FormatarTaxRate(LQuery.FieldByName('TaxRate').AsFloat);
       ADados.Contact := LQuery.FieldByName('Contact').AsString;
-      AUltimaFatura := FormatarDataUltimaFatura(
+      AUltimaFatura := FormatarDataCampo(
         LQuery.FieldByName('LastInvoiceDate'));
       Result := True;
     finally
@@ -336,7 +372,7 @@ begin
       if LQuery.Eof then
         Exit(False);
       AEncontrado := True;
-      AUltimaFatura := FormatarDataUltimaFatura(
+      AUltimaFatura := FormatarDataCampo(
         LQuery.FieldByName('LastInvoiceDate'));
       LQuery.Close;
 

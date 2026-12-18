@@ -2,7 +2,12 @@
 <section class="cartao">
   <div class="cabecalho-secao">
     <h1>@form.TituloPagina</h1>
-    <a class="btn-secundario" href="/clientes">Voltar para clientes</a>
+    <div class="acoes-cabecalho">
+      @if form.ModoEdicao {
+      <a class="btn-secundario" href="/pedidos?cliente=@form.CustNo">Ver pedidos</a>
+      }
+      <a class="btn-secundario" href="/clientes">Voltar para clientes</a>
+    </div>
   </div>
 
   @if form.Salvo {
