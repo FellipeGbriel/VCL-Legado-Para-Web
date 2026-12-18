@@ -1,0 +1,48 @@
+# ===== Saidas de compilacao =====
+/bin/
+*.exe
+*.dll
+*.bpl
+*.dcu
+*.o
+*.map
+*.drc
+*.dres
+*.rsm
+*.tds
+*.identcache
+*.projdata
+*.tvsconfig
+
+# ===== Arquivos locais do RAD Studio / usuario =====
+*.local
+*.dproj.local
+*.dsk
+*.stat
+__history/
+__recovery/
+*.~*
+Win32/
+Win64/
+WinARM/
+Linux64/
+Debug/
+Release/
+
+# ===== Arquivos de trava/temporarios do BDE/Paradox =====
+PDOXUSRS.*
+PARADOX.LCK
+*.lck
+RPTSMITH.CON
+
+# ===== Diversos =====
+Thumbs.db
+desktop.ini
+
+# ===== Conteudo local (nao publicado) =====
+/roteiro/
+/prints/
+/identidade-kai/
+
+# ===== E-book (fonte local, fora do repositorio) =====
+/ebook/
