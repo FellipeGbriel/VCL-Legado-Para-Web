@@ -29,8 +29,6 @@ uses
 type
   TMastData = class(TDataModule)
     Database: TFDConnection;
-    NextCust: TFDTable;
-    NextCustNewCust: TIntegerField;
     Parts: TFDTable;
     PartsPartNo: TIntegerField;
     PartsDescription: TStringField;
@@ -101,8 +99,6 @@ type
     ItemsDiscount: TFloatField;
     ItemsExtPrice: TCurrencyField;
     ItemsSource: TDataSource;
-    NextOrd: TFDTable;
-    NextOrdNewKey: TIntegerField;
     Emps: TFDTable;
     EmpsEmpNo: TIntegerField;
     EmpsFullName: TStringField;
@@ -241,7 +237,9 @@ implementation
 
 {$R *.dfm}
 
-uses Variants;
+uses
+  Variants, MastApp.Negocio.Pedidos, MastApp.Negocio.Clientes,
+  MastApp.Negocio.Pecas;
 
 { Utility Functions }
 
@@ -325,12 +323,12 @@ end;
 
 procedure TMastData.PartsCalcFields(DataSet: TDataSet);
 begin
-  PartsBackOrd.Value := PartsOnOrder.Value > PartsOnHand.Value;
+  PartsBackOrd.Value := PecaEmFalta(PartsOnOrder.Value, PartsOnHand.Value);
 end;
 
 procedure TMastData.PartsQueryCalcFields(DataSet: TDataSet);
 begin
-  PartsQueryBackOrd.Value := PartsOnOrder.Value > PartsOnHand.Value;
+  PartsQueryBackOrd.Value := PecaEmFalta(PartsOnOrder.Value, PartsOnHand.Value);
 end;
 
 { If user cancels the updates to the orders table, cancel the updates to
@@ -354,10 +352,9 @@ end;
 { Post new LastInvoiceDate to CUST table. }
 
 procedure TMastData.OrdersAfterPost(DataSet: TDataSet);
-
 begin
   if Cust.Locate('CustNo', OrdersCustNo.Value, []) and
-    (CustLastInvoiceDate.Value < OrdersShipDate.Value) then
+    DeveAtualizarUltimaFatura(CustLastInvoiceDate.Value, OrdersShipDate.Value) then
   begin
     Cust.Edit;
     CustLastInvoiceDate.Value := OrdersShipDate.Value;
@@ -413,38 +410,25 @@ end;
 
 procedure TMastData.OrdersCalcFields(DataSet: TDataSet);
 begin
-  OrdersTaxTotal.Value := OrdersItemsTotal.Value * (OrdersTaxRate.Value / 100);
-  OrdersAmountDue.Value := OrdersItemsTotal.Value + OrdersTaxTotal.Value +
-    OrdersFreight.Value - OrdersAmountPaid.Value;
+  OrdersTaxTotal.Value := CalcularImpostoPedido(OrdersItemsTotal.Value,
+    OrdersTaxRate.Value);
+  OrdersAmountDue.Value := CalcularValorDevidoPedido(OrdersItemsTotal.Value,
+    OrdersTaxRate.Value, OrdersFreight.Value, OrdersAmountPaid.Value);
 end;
 
 { Inititializes the record values as a result of an Orders.Insert. }
 
 procedure TMastData.OrdersNewRecord(DataSet: TDataSet);
 begin
-
-  { Get the Next Order Value from the NextOrd Table }
-
-  with NextOrd do
-  begin
-    Open;
-    try
-      Edit;
-      OrdersOrderNo.Value := NextOrdNewKey.Value;
-      NextOrdNewKey.Value := NextOrdNewKey.Value + 1;
-      Post;
-    finally
-      Close;
-    end;
-  end;
+  OrdersOrderNo.Value := ProximoNumeroPedido(Database);
   OrdersSaleDate.Value := Date;
-  OrdersShipVia.Value := 'UPS';
-  OrdersTerms.Value := 'net 30';
-  OrdersPaymentMethod.Value := 'Check';
-  OrdersItemsTotal.Value := 0;
-  OrdersTaxRate.Value := 0;
-  OrdersFreight.Value := 0;
-  OrdersAmountPaid.Value := 0;
+  OrdersShipVia.Value := PEDIDO_SHIP_VIA_PADRAO;
+  OrdersTerms.Value := PEDIDO_TERMS_PADRAO;
+  OrdersPaymentMethod.Value := PEDIDO_PAYMENT_METHOD_PADRAO;
+  OrdersItemsTotal.Value := PEDIDO_ITEMS_TOTAL_PADRAO;
+  OrdersTaxRate.Value := PEDIDO_TAX_RATE_PADRAO;
+  OrdersFreight.Value := PEDIDO_FREIGHT_PADRAO;
+  OrdersAmountPaid.Value := PEDIDO_AMOUNT_PAID_PADRAO;
 end;
 
 procedure TMastData.ItemsAfterDelete(DataSet: TDataSet);
@@ -525,8 +509,8 @@ end;
 
 procedure TMastData.ItemsCalcFields(DataSet: TDataSet);
 begin
-  ItemsExtPrice.Value := ItemsQty.Value *
-    ItemsSellPrice.Value * (100 - ItemsDiscount.Value) / 100;
+  ItemsExtPrice.Value := CalcularTotalItem(ItemsQty.Value,
+    ItemsSellPrice.Value, ItemsDiscount.Value);
 end;
 
 { New item. Zero the "prev" buckets, initialize the key }
@@ -536,8 +520,8 @@ begin
   PrevPartNo := 0;
   PrevQty := 0;
   ItemsOrderNo.Value := OrdersOrderNo.Value;
-  ItemsQty.Value := 1;
-  ItemsDiscount.Value := 0;
+  ItemsQty.Value := ITEM_QTY_PADRAO;
+  ItemsDiscount.Value := ITEM_DISCOUNT_PADRAO;
 end;
 
 { Concatenate last name + first name for the order's SoldBy DBLookupCombo }
@@ -613,8 +597,7 @@ end;
 
 procedure TMastData.ItemsQtyValidate(Sender: TField);
 begin
-  if ItemsQty.Value < 1 then
-    raise Exception.Create('Must specify quantity');
+  ValidarQuantidadeItem(ItemsQty.Value);
 end;
 
 { Alternatively, could set the Freight field's Min and Max values in code
@@ -622,8 +605,7 @@ end;
 
 procedure TMastData.OrdersFreightValidate(Sender: TField);
 begin
-  if OrdersFreight.Value < 0 then
-    raise Exception.Create('Freight cannot be less than zero');
+  ValidarFretePedido(OrdersFreight.Value);
 end;
 
 procedure TMastData.ItemsPartNoValidate(Sender: TField);
@@ -634,8 +616,7 @@ end;
 
 procedure TMastData.OrdersSaleDateValidate(Sender: TField);
 begin
-  if OrdersSaleDate.Value > Now then
-    raise Exception.Create('Cannot enter a future date');
+  ValidarDataVenda(OrdersSaleDate.Value);
 end;
 
 { Browse Customers }
@@ -647,9 +628,9 @@ end;
 
 procedure TMastData.OrdByCustCalcFields(DataSet: TDataSet);
 begin
-  OrdByCustAmountDue.Value := OrdByCustItemsTotal.Value +
-    OrdByCustItemsTotal.Value * OrdByCustTaxRate.Value / 100 +
-    OrdByCustFreight.Value - OrdByCustAmountPaid.Value;
+  OrdByCustAmountDue.Value := CalcularValorDevidoPedido(
+    OrdByCustItemsTotal.Value, OrdByCustTaxRate.Value,
+    OrdByCustFreight.Value, OrdByCustAmountPaid.Value);
 end;
 
 { Get the next available customer number from the NextCust table }
@@ -657,18 +638,7 @@ end;
 procedure TMastData.CustBeforePost(DataSet: TDataSet);
 begin
   if Cust.State = dsInsert then
-    with NextCust do
-    begin
-      Open;
-      try
-        Edit;
-        CustCustNo.Value := NextCustNewCust.Value;
-        NextCustNewCust.Value := NextCustNewCust.Value + 1;
-        Post;
-      finally
-        Close;
-      end;
-    end;
+    CustCustNo.Value := ProximoNumeroCliente(Database);
 end;
 
 function TMastData.DataSetApplyUpdates(DataSet: TDataSet; Apply: Boolean): Boolean;
@@ -728,4 +698,3 @@ begin
 end;
 
 end.
-

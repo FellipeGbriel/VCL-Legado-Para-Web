@@ -1,4 +1,4 @@
-﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
     <PropertyGroup>
         <ProjectGuid>{84E3EE35-3AB2-44B1-9C8F-889A9B2BC9E0}</ProjectGuid>
         <MainSource>mastapp.dpr</MainSource>
@@ -144,6 +144,9 @@
         <DCCReference Include="PickInvc.pas">
             <Form>PickOrderNoDlg</Form>
         </DCCReference>
+        <DCCReference Include="negocio\MastApp.Negocio.Clientes.pas"/>
+        <DCCReference Include="negocio\MastApp.Negocio.Pedidos.pas"/>
+        <DCCReference Include="negocio\MastApp.Negocio.Pecas.pas"/>
         <BuildConfiguration Include="Debug">
             <Key>Cfg_2</Key>
             <CfgParent>Base</CfgParent>

@@ -1,4 +1,4 @@
-
+﻿
 //---------------------------------------------------------------------------
 
 // This software is Copyright (c) 2015 Embarcadero Technologies, Inc. 
@@ -50,7 +50,7 @@ implementation
 
 {$R *.dfm}
 
-uses Pickdate;
+uses Pickdate, MastApp.Negocio.Clientes;
 
 procedure TQueryCustDlg.SetFromDate(NewDate: TDateTime);
 begin
@@ -77,15 +77,19 @@ end;
 procedure TQueryCustDlg.OkBtnClick(Sender: TObject);
 begin
   try
-    if (ToDate <> 0) and (ToDate < FromDate) then
-    begin
-      ShowMessage('"TO" date cannot be less than "FROM" date');
-      ModalResult := mrNone;
-    end
-    else ModalResult := mrOk;
+    ValidarPeriodoDatas(FromDate, ToDate);
+    ModalResult := mrOk;
   except
-    ShowMessage('  Invalid date specified');
-    ModalResult := mrNone;
+    on E: EMastNegocio do
+    begin
+      ShowMessage(E.Message);
+      ModalResult := mrNone;
+    end;
+    on E: Exception do
+    begin
+      ShowMessage('  Invalid date specified');
+      ModalResult := mrNone;
+    end;
   end;
 end;
 

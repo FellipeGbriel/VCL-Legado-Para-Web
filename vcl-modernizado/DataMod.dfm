@@ -16,15 +16,6 @@ object MastData: TMastData
     Left = 324
     Top = 252
   end
-  object NextCust: TFDTable
-    ConnectionName = 'MAST'
-    TableName = 'NEXTCUST'
-    Left = 156
-    Top = 60
-    object NextCustNewCust: TIntegerField
-      FieldName = 'NewCust'
-    end
-  end
   object Parts: TFDTable
     CachedUpdates = True
     BeforeOpen = PartsBeforeOpen
@@ -387,15 +378,6 @@ object MastData: TMastData
     DataSet = Items
     Left = 86
     Top = 108
-  end
-  object NextOrd: TFDTable
-    ConnectionName = 'MAST'
-    TableName = 'NEXTORD'
-    Left = 155
-    Top = 12
-    object NextOrdNewKey: TIntegerField
-      FieldName = 'NewKey'
-    end
   end
   object Emps: TFDTable
     OnCalcFields = EmpsCalcFields

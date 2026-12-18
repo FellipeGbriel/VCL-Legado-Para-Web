@@ -26,7 +26,10 @@ uses
   About in 'ABOUT.PAS' {AboutBox},
   Pickrep in 'PICKREP.PAS' {PickRpt},
   DataMod in 'DataMod.pas' {MastData: TDataModule},
-  PickInvc in 'PickInvc.pas' {PickOrderNoDlg};
+  PickInvc in 'PickInvc.pas' {PickOrderNoDlg},
+  MastApp.Negocio.Clientes in 'negocio\MastApp.Negocio.Clientes.pas',
+  MastApp.Negocio.Pedidos in 'negocio\MastApp.Negocio.Pedidos.pas',
+  MastApp.Negocio.Pecas in 'negocio\MastApp.Negocio.Pecas.pas';
 
 {$R *.RES}
 
