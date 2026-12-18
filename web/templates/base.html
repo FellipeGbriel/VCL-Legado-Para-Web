@@ -14,6 +14,7 @@
       @if session.Authenticated {
       <nav class="navegacao" aria-label="Navegação principal">
         <a href="/">Início</a>
+        <a href="/clientes">Clientes</a>
         <span class="usuario">@session.UserName</span>
         <form method="post" action="/logout" class="form-sair">
           <button type="submit" class="btn-sair">Sair</button>

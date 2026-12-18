@@ -79,6 +79,8 @@
             <Form>MastWebModule</Form>
             <DesignClass>TWebModule</DesignClass>
         </DCCReference>
+        <DCCReference Include="MastWeb.Dados.pas"/>
+        <DCCReference Include="..\vcl-modernizado\negocio\MastApp.Negocio.Clientes.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

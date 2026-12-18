@@ -4,7 +4,7 @@ interface
 
 uses
   System.SysUtils, System.Classes, Web.HTTPApp, Web.WebFileDispatcher,
-  Web.Stencils;
+  Web.Stencils, MastApp.Negocio.Clientes;
 
 type
   TMastWebModule = class(TWebModule)
@@ -29,12 +29,27 @@ type
       Response: TWebResponse; var Handled: Boolean);
     procedure actLoginAction(Sender: TObject; Request: TWebRequest;
       Response: TWebResponse; var Handled: Boolean);
+    procedure actClientesAction(Sender: TObject; Request: TWebRequest;
+      Response: TWebResponse; var Handled: Boolean);
+    procedure actClientesNovoGetAction(Sender: TObject; Request: TWebRequest;
+      Response: TWebResponse; var Handled: Boolean);
+    procedure actClientesNovoPostAction(Sender: TObject; Request: TWebRequest;
+      Response: TWebResponse; var Handled: Boolean);
+    procedure actClientesEditarGetAction(Sender: TObject; Request: TWebRequest;
+      Response: TWebResponse; var Handled: Boolean);
+    procedure actClientesEditarPostAction(Sender: TObject; Request: TWebRequest;
+      Response: TWebResponse; var Handled: Boolean);
     procedure actNaoEncontradoAction(Sender: TObject; Request: TWebRequest;
       Response: TWebResponse; var Handled: Boolean);
   private
-    function RenderizarTemplate(const ANomeArquivo, ATitulo: string): string;
+    function RenderizarTemplate(const ANomeArquivo, ATitulo: string;
+      const AConfigurar: TProc<TWebStencilsProcessor> = nil): string;
     procedure EnviarPagina(Response: TWebResponse; const ANomeArquivo,
-      ATitulo: string; AStatusCode: Integer = 200);
+      ATitulo: string; AStatusCode: Integer = 200;
+      const AConfigurar: TProc<TWebStencilsProcessor> = nil);
+    procedure EnviarFormularioCliente(Response: TWebResponse; AModoEdicao: Boolean;
+      ACustNo: Integer; const ADados: TDadosCliente; const AUltimaFatura: string;
+      ASalvo: Boolean; const AErros: TErrosCliente; AStatusCode: Integer);
   public
   end;
 
@@ -48,7 +63,60 @@ implementation
 {$R *.dfm}
 
 uses
-  System.IOUtils, System.SyncObjs;
+  System.Generics.Collections, System.IOUtils, System.SyncObjs, MastWeb.Dados;
+
+type
+  TEstadoListaClientes = class
+  private
+    FBusca: string;
+    FTemMais: Boolean;
+    FSemResultados: Boolean;
+  public
+    property Busca: string read FBusca write FBusca;
+    property TemMais: Boolean read FTemMais write FTemMais;
+    property SemResultados: Boolean read FSemResultados write FSemResultados;
+  end;
+
+  TFormularioCliente = class
+  private
+    FCustNo: Integer;
+    FModoEdicao: Boolean;
+    FActionUrl: string;
+    FTituloPagina: string;
+    FSalvo: Boolean;
+    FTemErros: Boolean;
+    FLastInvoiceDate: string;
+    FCompany: string;
+    FAddr1: string;
+    FAddr2: string;
+    FCity: string;
+    FState: string;
+    FZip: string;
+    FCountry: string;
+    FPhone: string;
+    FFAX: string;
+    FTaxRate: string;
+    FContact: string;
+  public
+    property CustNo: Integer read FCustNo write FCustNo;
+    property ModoEdicao: Boolean read FModoEdicao write FModoEdicao;
+    property ActionUrl: string read FActionUrl write FActionUrl;
+    property TituloPagina: string read FTituloPagina write FTituloPagina;
+    property Salvo: Boolean read FSalvo write FSalvo;
+    property TemErros: Boolean read FTemErros write FTemErros;
+    property LastInvoiceDate: string read FLastInvoiceDate write FLastInvoiceDate;
+    property Company: string read FCompany write FCompany;
+    property Addr1: string read FAddr1 write FAddr1;
+    property Addr2: string read FAddr2 write FAddr2;
+    property City: string read FCity write FCity;
+    property State: string read FState write FState;
+    property Zip: string read FZip write FZip;
+    property Country: string read FCountry write FCountry;
+    property Phone: string read FPhone write FPhone;
+    property FAX: string read FFAX write FFAX;
+    property TaxRate: string read FTaxRate write FTaxRate;
+    property Contact: string read FContact write FContact;
+  end;
 
 var
   GLogLock: TCriticalSection;
@@ -91,6 +159,31 @@ begin
      (AUrl.IndexOf(#10) >= 0) then
     Exit(False);
   Result := True;
+end;
+
+function TentarLerIdCliente(Request: TWebRequest; out ACustNo: Integer): Boolean;
+var
+  LTexto: string;
+begin
+  ACustNo := 0;
+  LTexto := Request.QueryFields.Values['id'].Trim;
+  Result := (not LTexto.IsEmpty) and TryStrToInt(LTexto, ACustNo);
+end;
+
+function LerDadosFormularioCliente(Request: TWebRequest): TDadosCliente;
+begin
+  Result := Default(TDadosCliente);
+  Result.Company := Request.ContentFields.Values['company'];
+  Result.Addr1 := Request.ContentFields.Values['addr1'];
+  Result.Addr2 := Request.ContentFields.Values['addr2'];
+  Result.City := Request.ContentFields.Values['city'];
+  Result.State := Request.ContentFields.Values['state'];
+  Result.Zip := Request.ContentFields.Values['zip'];
+  Result.Country := Request.ContentFields.Values['country'];
+  Result.Phone := Request.ContentFields.Values['phone'];
+  Result.FAX := Request.ContentFields.Values['fax'];
+  Result.TaxRate := Request.ContentFields.Values['taxrate'];
+  Result.Contact := Request.ContentFields.Values['contact'];
 end;
 
 procedure TMastWebModule.WebModuleCreate(Sender: TObject);
@@ -185,8 +278,8 @@ begin
   RegistrarErroConsole('WebStencils: ' + AMessage);
 end;
 
-function TMastWebModule.RenderizarTemplate(const ANomeArquivo,
-  ATitulo: string): string;
+function TMastWebModule.RenderizarTemplate(const ANomeArquivo, ATitulo: string;
+  const AConfigurar: TProc<TWebStencilsProcessor>): string;
 var
   LProc: TWebStencilsProcessor;
   LPagina: TStringList;
@@ -195,9 +288,14 @@ begin
   LProc := TWebStencilsProcessor.Create(Self);
   try
     LProc.Engine := WebStencilsEngine;
-    LPagina := TStringList.Create;
-    LPagina.Values['titulo'] := ATitulo;
-    LProc.AddVar('pagina', LPagina, True);
+    if not ATitulo.IsEmpty then
+    begin
+      LPagina := TStringList.Create;
+      LPagina.Values['titulo'] := ATitulo;
+      LProc.AddVar('pagina', LPagina, True);
+    end;
+    if Assigned(AConfigurar) then
+      AConfigurar(LProc);
     LProc.InputFileName := TPath.Combine(WebStencilsEngine.RootDirectory, ANomeArquivo);
     Result := LProc.Content;
   finally
@@ -206,11 +304,64 @@ begin
 end;
 
 procedure TMastWebModule.EnviarPagina(Response: TWebResponse;
-  const ANomeArquivo, ATitulo: string; AStatusCode: Integer);
+  const ANomeArquivo, ATitulo: string; AStatusCode: Integer;
+  const AConfigurar: TProc<TWebStencilsProcessor>);
 begin
   Response.StatusCode := AStatusCode;
+  if AStatusCode = 422 then
+    Response.ReasonString := 'Unprocessable Entity';
   Response.ContentType := 'text/html; charset=UTF-8';
-  Response.Content := RenderizarTemplate(ANomeArquivo, ATitulo);
+  Response.Content := RenderizarTemplate(ANomeArquivo, ATitulo, AConfigurar);
+end;
+
+procedure TMastWebModule.EnviarFormularioCliente(Response: TWebResponse;
+  AModoEdicao: Boolean; ACustNo: Integer; const ADados: TDadosCliente;
+  const AUltimaFatura: string; ASalvo: Boolean; const AErros: TErrosCliente;
+  AStatusCode: Integer);
+var
+  LTitulo: string;
+begin
+  if AModoEdicao then
+    LTitulo := Format('Editar cliente %d', [ACustNo])
+  else
+    LTitulo := 'Novo cliente';
+
+  EnviarPagina(Response, 'cliente-form.html', LTitulo, AStatusCode,
+    procedure(AProc: TWebStencilsProcessor)
+    var
+      LForm: TFormularioCliente;
+      LErrosMapa: TStringList;
+      LErro: TErroCampoCliente;
+    begin
+      LForm := TFormularioCliente.Create;
+      LForm.CustNo := ACustNo;
+      LForm.ModoEdicao := AModoEdicao;
+      if AModoEdicao then
+        LForm.ActionUrl := Format('/clientes/editar?id=%d', [ACustNo])
+      else
+        LForm.ActionUrl := '/clientes/novo';
+      LForm.TituloPagina := LTitulo;
+      LForm.Salvo := ASalvo;
+      LForm.TemErros := Length(AErros) > 0;
+      LForm.LastInvoiceDate := AUltimaFatura;
+      LForm.Company := ADados.Company;
+      LForm.Addr1 := ADados.Addr1;
+      LForm.Addr2 := ADados.Addr2;
+      LForm.City := ADados.City;
+      LForm.State := ADados.State;
+      LForm.Zip := ADados.Zip;
+      LForm.Country := ADados.Country;
+      LForm.Phone := ADados.Phone;
+      LForm.FAX := ADados.FAX;
+      LForm.TaxRate := ADados.TaxRate;
+      LForm.Contact := ADados.Contact;
+      AProc.AddVar('form', LForm, True);
+
+      LErrosMapa := TStringList.Create;
+      for LErro in AErros do
+        LErrosMapa.Values[LErro.Campo] := LErro.Mensagem;
+      AProc.AddVar('erros', LErrosMapa, True);
+    end);
 end;
 
 procedure TMastWebModule.actInicioAction(Sender: TObject; Request: TWebRequest;
@@ -226,6 +377,137 @@ begin
   if not Request.GetFieldByName('HX-Request').Trim.IsEmpty then
     Response.CustomHeaders.Values['HX-Redirect'] := '/login';
   EnviarPagina(Response, 'login.html', 'Entrar', 200);
+  Handled := True;
+end;
+
+procedure TMastWebModule.actClientesAction(Sender: TObject;
+  Request: TWebRequest; Response: TWebResponse; var Handled: Boolean);
+var
+  LBusca: string;
+  LClientes: TObjectList<TClienteResumo>;
+  LTemMais: Boolean;
+  LEhHtmx: Boolean;
+  LConfigurar: TProc<TWebStencilsProcessor>;
+begin
+  LBusca := Request.QueryFields.Values['q'];
+  LClientes := ListarClientes(LBusca, LTemMais);
+  try
+    Response.SetCustomHeader('Vary', 'HX-Request');
+    Response.SetCustomHeader('Cache-Control', 'no-store');
+
+    LEhHtmx := not Request.GetFieldByName('HX-Request').Trim.IsEmpty;
+
+    LConfigurar :=
+      procedure(AProc: TWebStencilsProcessor)
+      var
+        LEstado: TEstadoListaClientes;
+      begin
+        LEstado := TEstadoListaClientes.Create;
+        LEstado.Busca := LBusca;
+        LEstado.TemMais := LTemMais;
+        LEstado.SemResultados := LClientes.Count = 0;
+        AProc.AddVar('estado', LEstado, True);
+        AProc.AddVar('clientes', LClientes, False);
+      end;
+
+    if LEhHtmx then
+      EnviarPagina(Response, 'clientes-linhas.html', '', 200, LConfigurar)
+    else
+      EnviarPagina(Response, 'clientes.html', 'Clientes', 200, LConfigurar);
+  finally
+    LClientes.Free;
+  end;
+  Handled := True;
+end;
+
+procedure TMastWebModule.actClientesNovoGetAction(Sender: TObject;
+  Request: TWebRequest; Response: TWebResponse; var Handled: Boolean);
+var
+  LDados: TDadosCliente;
+  LErros: TErrosCliente;
+begin
+  LDados := Default(TDadosCliente);
+  LErros := nil;
+  EnviarFormularioCliente(Response, False, 0, LDados, '', False, LErros, 200);
+  Handled := True;
+end;
+
+procedure TMastWebModule.actClientesNovoPostAction(Sender: TObject;
+  Request: TWebRequest; Response: TWebResponse; var Handled: Boolean);
+var
+  LDados: TDadosCliente;
+  LNovoCustNo: Integer;
+  LErros: TErrosCliente;
+begin
+  LDados := LerDadosFormularioCliente(Request);
+  if InserirCliente(LDados, LNovoCustNo, LErros) then
+  begin
+    Response.SendRedirect(Format('/clientes/editar?id=%d&salvo=1', [LNovoCustNo]));
+    Handled := True;
+    Exit;
+  end;
+
+  EnviarFormularioCliente(Response, False, 0, LDados, '', False, LErros, 422);
+  Handled := True;
+end;
+
+procedure TMastWebModule.actClientesEditarGetAction(Sender: TObject;
+  Request: TWebRequest; Response: TWebResponse; var Handled: Boolean);
+var
+  LCustNo: Integer;
+  LDados: TDadosCliente;
+  LUltimaFatura: string;
+  LSalvo: Boolean;
+  LErros: TErrosCliente;
+begin
+  if (not TentarLerIdCliente(Request, LCustNo)) or
+     (not ObterCliente(LCustNo, LDados, LUltimaFatura)) then
+  begin
+    EnviarPagina(Response, 'nao-encontrado.html', 'Página não encontrada', 404);
+    Handled := True;
+    Exit;
+  end;
+
+  LSalvo := Request.QueryFields.Values['salvo'] = '1';
+  LErros := nil;
+  EnviarFormularioCliente(Response, True, LCustNo, LDados, LUltimaFatura,
+    LSalvo, LErros, 200);
+  Handled := True;
+end;
+
+procedure TMastWebModule.actClientesEditarPostAction(Sender: TObject;
+  Request: TWebRequest; Response: TWebResponse; var Handled: Boolean);
+var
+  LCustNo: Integer;
+  LDados: TDadosCliente;
+  LErros: TErrosCliente;
+  LEncontrado: Boolean;
+  LUltimaFatura: string;
+begin
+  if not TentarLerIdCliente(Request, LCustNo) then
+  begin
+    EnviarPagina(Response, 'nao-encontrado.html', 'Página não encontrada', 404);
+    Handled := True;
+    Exit;
+  end;
+
+  LDados := LerDadosFormularioCliente(Request);
+  if AtualizarCliente(LCustNo, LDados, LErros, LEncontrado, LUltimaFatura) then
+  begin
+    Response.SendRedirect(Format('/clientes/editar?id=%d&salvo=1', [LCustNo]));
+    Handled := True;
+    Exit;
+  end;
+
+  if not LEncontrado then
+  begin
+    EnviarPagina(Response, 'nao-encontrado.html', 'Página não encontrada', 404);
+    Handled := True;
+    Exit;
+  end;
+
+  EnviarFormularioCliente(Response, True, LCustNo, LDados, LUltimaFatura,
+    False, LErros, 422);
   Handled := True;
 end;
 

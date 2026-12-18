@@ -1,0 +1,21 @@
+@if estado.SemResultados {
+<tr class="linha-vazia">
+  <td colspan="6">Nenhum cliente encontrado</td>
+</tr>
+} @else {
+@ForEach (var cliente in clientes) {
+<tr>
+  <td class="col-numero"><a href="/clientes/editar?id=@cliente.CustNo">@cliente.CustNo</a></td>
+  <td><a href="/clientes/editar?id=@cliente.CustNo">@cliente.Company</a></td>
+  <td>@cliente.City</td>
+  <td>@cliente.Country</td>
+  <td>@cliente.Phone</td>
+  <td>@cliente.LastInvoiceDate</td>
+</tr>
+}
+@if estado.TemMais {
+<tr class="linha-aviso">
+  <td colspan="6">Mostrando os 50 primeiros resultados. Refine a busca para encontrar outros clientes.</td>
+</tr>
+}
+}

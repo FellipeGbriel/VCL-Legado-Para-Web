@@ -8,7 +8,9 @@ uses
   IdGlobal,
   IdSocketHandle,
   IdHTTPWebBrokerBridge,
-  MastWeb.Modulo in 'MastWeb.Modulo.pas' {MastWebModule: TWebModule};
+  MastWeb.Modulo in 'MastWeb.Modulo.pas' {MastWebModule: TWebModule},
+  MastWeb.Dados in 'MastWeb.Dados.pas',
+  MastApp.Negocio.Clientes in '..\vcl-modernizado\negocio\MastApp.Negocio.Clientes.pas';
 
 {$R *.res}
 

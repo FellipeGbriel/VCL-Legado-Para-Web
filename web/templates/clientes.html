@@ -1,0 +1,41 @@
+@LayoutPage base.html
+<section class="cartao">
+  <div class="cabecalho-secao">
+    <h1>Clientes</h1>
+    <a class="btn-primario" href="/clientes/novo">Novo cliente</a>
+  </div>
+
+  <form method="get" action="/clientes" class="barra-busca">
+    <label for="busca-clientes" class="sr-only">Buscar cliente por empresa ou número</label>
+    <input
+      type="search"
+      id="busca-clientes"
+      name="q"
+      value="@estado.Busca"
+      placeholder="Buscar por empresa ou número..."
+      hx-get="/clientes"
+      hx-trigger="input changed delay:300ms, search"
+      hx-target="#linhas"
+      hx-sync="this:replace"
+      hx-push-url="true">
+    <button type="submit" class="btn-secundario">Buscar</button>
+  </form>
+
+  <div class="tabela-container">
+    <table class="tabela-clientes">
+      <thead>
+        <tr>
+          <th>Número</th>
+          <th>Empresa</th>
+          <th>Cidade</th>
+          <th>País</th>
+          <th>Telefone</th>
+          <th>Última fatura</th>
+        </tr>
+      </thead>
+      <tbody id="linhas">
+        @Import clientes-linhas.html
+      </tbody>
+    </table>
+  </div>
+</section>

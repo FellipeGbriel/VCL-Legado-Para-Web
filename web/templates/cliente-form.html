@@ -1,0 +1,121 @@
+@LayoutPage base.html
+<section class="cartao">
+  <div class="cabecalho-secao">
+    <h1>@form.TituloPagina</h1>
+    <a class="btn-secundario" href="/clientes">Voltar para clientes</a>
+  </div>
+
+  @if form.Salvo {
+  <p class="alerta alerta-sucesso" role="status">Cliente salvo</p>
+  }
+
+  @if form.TemErros {
+  <p class="alerta alerta-erro" role="alert">Não foi possível salvar. Corrija os campos indicados abaixo.</p>
+  }
+
+  @if form.ModoEdicao {
+  <p class="meta-cliente">
+    <span><strong>Número:</strong> @form.CustNo</span>
+    @if form.LastInvoiceDate {
+    <span><strong>Última fatura:</strong> @form.LastInvoiceDate</span>
+    }
+  </p>
+  }
+
+  <form method="post" action="@form.ActionUrl" class="formulario" novalidate>
+    <div class="grade-formulario">
+      <div class="campo campo-largo">
+        <label for="company">Empresa *</label>
+        <input type="text" id="company" name="company" maxlength="30" value="@form.Company">
+        @if erros.company {
+        <span id="erro-company" class="erro-campo" role="alert">@erros.company</span>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="contact">Contato</label>
+        <input type="text" id="contact" name="contact" maxlength="20" value="@form.Contact">
+        @if erros.contact {
+        <span id="erro-contact" class="erro-campo" role="alert">@erros.contact</span>
+        }
+      </div>
+
+      <div class="campo campo-largo">
+        <label for="addr1">Endereço</label>
+        <input type="text" id="addr1" name="addr1" maxlength="30" value="@form.Addr1">
+        @if erros.addr1 {
+        <span id="erro-addr1" class="erro-campo" role="alert">@erros.addr1</span>
+        }
+      </div>
+
+      <div class="campo campo-largo">
+        <label for="addr2">Complemento</label>
+        <input type="text" id="addr2" name="addr2" maxlength="30" value="@form.Addr2">
+        @if erros.addr2 {
+        <span id="erro-addr2" class="erro-campo" role="alert">@erros.addr2</span>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="city">Cidade</label>
+        <input type="text" id="city" name="city" maxlength="15" value="@form.City">
+        @if erros.city {
+        <span id="erro-city" class="erro-campo" role="alert">@erros.city</span>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="state">Estado</label>
+        <input type="text" id="state" name="state" maxlength="20" value="@form.State">
+        @if erros.state {
+        <span id="erro-state" class="erro-campo" role="alert">@erros.state</span>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="zip">CEP</label>
+        <input type="text" id="zip" name="zip" maxlength="10" value="@form.Zip">
+        @if erros.zip {
+        <span id="erro-zip" class="erro-campo" role="alert">@erros.zip</span>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="country">País</label>
+        <input type="text" id="country" name="country" maxlength="20" value="@form.Country">
+        @if erros.country {
+        <span id="erro-country" class="erro-campo" role="alert">@erros.country</span>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="phone">Telefone</label>
+        <input type="text" id="phone" name="phone" maxlength="15" value="@form.Phone">
+        @if erros.phone {
+        <span id="erro-phone" class="erro-campo" role="alert">@erros.phone</span>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="fax">Fax</label>
+        <input type="text" id="fax" name="fax" maxlength="15" value="@form.FAX">
+        @if erros.fax {
+        <span id="erro-fax" class="erro-campo" role="alert">@erros.fax</span>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="taxrate">Alíquota de imposto (%)</label>
+        <input type="text" id="taxrate" name="taxrate" maxlength="16" inputmode="decimal" value="@form.TaxRate">
+        @if erros.taxrate {
+        <span id="erro-taxrate" class="erro-campo" role="alert">@erros.taxrate</span>
+        }
+      </div>
+    </div>
+
+    <div class="acoes-formulario">
+      <button type="submit" class="btn-primario">Salvar</button>
+      <a class="btn-secundario" href="/clientes">Cancelar</a>
+    </div>
+  </form>
+</section>

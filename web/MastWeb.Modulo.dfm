@@ -14,6 +14,36 @@ object MastWebModule: TMastWebModule
       OnAction = actLoginAction
     end
     item
+      MethodType = mtGet
+      Name = 'actClientes'
+      PathInfo = '/clientes'
+      OnAction = actClientesAction
+    end
+    item
+      MethodType = mtGet
+      Name = 'actClientesNovoGet'
+      PathInfo = '/clientes/novo'
+      OnAction = actClientesNovoGetAction
+    end
+    item
+      MethodType = mtPost
+      Name = 'actClientesNovoPost'
+      PathInfo = '/clientes/novo'
+      OnAction = actClientesNovoPostAction
+    end
+    item
+      MethodType = mtGet
+      Name = 'actClientesEditarGet'
+      PathInfo = '/clientes/editar'
+      OnAction = actClientesEditarGetAction
+    end
+    item
+      MethodType = mtPost
+      Name = 'actClientesEditarPost'
+      PathInfo = '/clientes/editar'
+      OnAction = actClientesEditarPostAction
+    end
+    item
       Default = True
       Name = 'actNaoEncontrado'
       OnAction = actNaoEncontradoAction
