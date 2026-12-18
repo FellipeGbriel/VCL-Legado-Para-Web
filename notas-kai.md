@@ -148,7 +148,7 @@ Quando terminar, salve um resumo da sua resposta (o que criou, decisões tomadas
 - **Compilou na primeira tentativa** (dcc32, Win32, sem warnings) e copiou todos os registros:
   VENDORS 23, PARTS 59, EMPLOYEE 42, CUSTOMER 55, ORDERS 205, ITEMS 945, NEXTCUST/NEXTORD/NEXTITEM 1.
 - **Contar registros não basta.** Um programa independente comparou os dados campo a campo:
-  10.667 valores, 2 diferenças. No pedido 1183, `ShipToPhone` e `PO` eram texto vazio (`''`) no
+  10.666 valores, 2 diferenças. No pedido 1183, `ShipToPhone` e `PO` eram texto vazio (`''`) no
   Paradox e viraram `NULL` no SQLite. Sem efeito no sistema; aceito.
 - Não há pedido sem cliente ou vendedor, nem item sem pedido ou sem peça.
 - **Boa decisão do Kai:** tirou `poUseTransactions` das opções do `TFDBatchMove` para a transação
