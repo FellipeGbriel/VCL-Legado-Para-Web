@@ -671,6 +671,76 @@ o processo sem perguntar. Aqui não houve dano; num servidor em uso, derrubaria 
 
 ---
 
+## Passo 8: Consulta de pedidos (último passo do código)
+
+**Objetivo:** lista e detalhe de pedidos, com os valores calculados pelas mesmas funções do VCL.
+
+**Escopo:** por decisão do autor, o código termina aqui. A inclusão de pedidos pela web fica como sugestão de próximo
+passo no livro, e não haverá `build.bat`: o cliente compila pelo RAD Studio.
+
+**O que a preparação revelou nos dados do sample:**
+
+- Um pedido aponta para um vendedor que não existe. Um `JOIN` comum faria o pedido sumir da lista, sem erro nenhum.
+- Em vários pedidos, o total gravado difere da soma dos itens: o item não guarda o preço da venda, só o número da peça,
+  e o VCL mostra o preço atual do catálogo. A web mostra os mesmos números e avisa.
+
+**Como provar que a web calcula igual ao VCL:** o teste abre os 205 pedidos na web e compara as somas com a referência
+tirada do `DataMod`: 945 itens, 3.091.761,75 em itens e 289.445,55 devidos.
+
+**Teste de aceitação:** 43 verificações HTTP e 8 no Chrome, provadas antes numa versão de referência descartável.
+
+**Prompt:**
+
+```text
+O servidor em web\mastweb.dproj já tem login, sessão e a tela de clientes. Agora quero a última parte: a consulta de pedidos, com lista e detalhe. É só consulta: não crie inclusão, edição nem exclusão de pedidos. Os cálculos são os das units de negócio do projeto VCL, sem copiar código.
+
+Releia antes de começar, porque alguns arquivos mudaram depois da sua última versão: web\MastWeb.Modulo.pas, web\MastWeb.Dados.pas, os templates, vcl-modernizado\negocio\MastApp.Negocio.Pedidos.pas e MastApp.Negocio.Clientes.pas. Para ver como o VCL calcula, leia OrdersCalcFields, ItemsCalcFields e o campo ItemsSellPrice no DataMod. Não altere nada em vcl-modernizado\.
+
+1. Unit nova web\MastWeb.DadosPedidos.pas
+   - Reaproveite a conexão por requisição que já existe em MastWeb.Dados (torne a função pública, sem duplicá-la).
+   - Valor devido, imposto e total do item vêm de CalcularValorDevidoPedido, CalcularImpostoPedido e CalcularTotalItem. Nenhuma conta dessas em SQL, no template ou refeita à mão. Use Currency.
+   - Como no VCL: o total dos itens é o gravado em ORDERS.ItemsTotal; o preço de cada item é o PARTS.ListPrice atual.
+   - Um dos pedidos aponta para um vendedor que não existe em EMPLOYEE. O pedido não pode sumir da lista nem dar erro: mostre "Vendedor não cadastrado (número)". Trate do mesmo jeito cliente e peça inexistentes.
+   - SQL sempre com parâmetros. Datas: SaleDate às vezes tem hora; compare só a data, para o último dia do período entrar inteiro.
+
+2. GET /pedidos : lista
+   - Filtros, que podem ser combinados: q (parte do nome da empresa ou número exato do pedido; %, _ e \ são texto comum), de e ate (<input type="date">, formato aaaa-mm-dd, período inclusivo) e cliente (número do cliente).
+   - Colunas: número (link para o detalhe), data, cliente, forma de pagamento, total dos itens e valor devido. Mais recentes primeiro e, na mesma data, número maior primeiro. No máximo 50, com aviso quando há mais. Sem resultado: "Nenhum pedido encontrado".
+   - Use ValidarPeriodoDatas. A mensagem dela é em inglês, do sistema original: na web, mostre "A data final não pode ser anterior à data inicial". Data inválida também é erro. Com erro, nada é listado, a mensagem fica num elemento com role="alert" e o status é 422.
+   - cliente que não é um número positivo: página 404.
+   - O filtro por cliente continua valendo enquanto a pessoa digita na busca (campo oculto name="cliente"), com um jeito visível de removê-lo.
+
+3. HTMX nos filtros
+   - Mesmo padrão da tela de clientes: 300 ms, uma requisição por vez, endereço do navegador atualizado, destino <tbody id="linhas">, e todos os filtros enviados juntos. Sem JavaScript, o formulário funciona com Enter.
+   - Com HX-Request, devolva só as linhas, num template usado também pela página inteira com @Import. Com HX-History-Restore-Request, devolva a página inteira. Mantenha os cabeçalhos Vary e Cache-Control como em /clientes e o hx-history="false" do base.html.
+   - O HTMX não mostra respostas 422 na tela. Por isso, só quando a resposta é o trecho da tabela, devolva o erro de período ou data com status 200.
+
+4. GET /pedidos/ver?id= : detalhe
+   - Número, data da venda, data de envio, cliente (link para o cadastro), vendedor ("Sobrenome, Nome"), forma de envio, condições, forma de pagamento e endereço de entrega, sem mostrar linhas vazias.
+   - Itens em ordem de ItemNo: peça, descrição, quantidade, preço, desconto e total. A célula do total de cada item tem a classe total-item.
+   - Resumo com estes ids, cada um num elemento só com o valor: valor-itens, valor-imposto, valor-frete, valor-pago, valor-devido. Mostre também a taxa de imposto. O vendedor fica num elemento com id vendedor.
+   - Em alguns pedidos antigos o total gravado é diferente da soma dos itens, porque o preço da peça mudou depois da venda. Não corrija nada: mostre um aviso com id aviso-total explicando isso e informando a soma pelos preços atuais. Sem diferença, o elemento não existe na página.
+   - id vazio, inexistente ou que não é número: página 404.
+
+5. Aparência
+   - Valores sempre no formato 1.234,56 e datas em dd/mm/aaaa, sem depender da configuração regional da máquina. Números alinhados à direita.
+   - Link "Pedidos" no menu e link "Ver pedidos" na edição do cliente, para /pedidos?cliente=N.
+   - Reaproveite o estilo.css atual. No celular, a página não pode ter rolagem lateral; só as tabelas rolam.
+   - Nunca use @\valor.
+
+Regras: os .pas em UTF-8 com BOM; confira nos fontes instalados as classes, propriedades e diretivas que usar; não altere o banco em dados\: teste numa cópia. Se um programa aberto impedir a compilação, peça para eu fechar; não encerre processos que você não iniciou. Compile mastweb pela IDE e corrija até passar.
+
+Confira os cálculos com estes números, tirados do VCL: pedido 1003, imposto 56,25 e valor devido 1.306,25; soma do valor devido dos 205 pedidos, 289.445,55.
+
+Quando terminar, salve um resumo em ..\roteiro\kai-resposta-08.md com: de onde vem cada número da tela de detalhe, o que você testou, o que NÃO testou e as suas dúvidas.
+```
+
+**Resposta do Kai:** (pendente)
+
+**Revisão:** (pendente)
+
+---
+
 ## Nota: o erro do BDE pode ser a página de código do Windows
 
 O teste do "antes" concluiu que o Local SQL do BDE não funcionava neste Windows 11. Essa conclusão foi
