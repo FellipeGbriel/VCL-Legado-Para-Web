@@ -392,10 +392,13 @@ begin
   LBusca := Request.QueryFields.Values['q'];
   LClientes := ListarClientes(LBusca, LTemMais);
   try
-    Response.SetCustomHeader('Vary', 'HX-Request');
+    Response.SetCustomHeader('Vary', 'HX-Request, HX-History-Restore-Request');
     Response.SetCustomHeader('Cache-Control', 'no-store');
 
-    LEhHtmx := not Request.GetFieldByName('HX-Request').Trim.IsEmpty;
+    // No botão Voltar, se a página já saiu do histórico guardado, o HTMX a pede
+    // de novo com HX-Request. Nesse caso ele precisa da página inteira.
+    LEhHtmx := (not Request.GetFieldByName('HX-Request').Trim.IsEmpty) and
+      Request.GetFieldByName('HX-History-Restore-Request').Trim.IsEmpty;
 
     LConfigurar :=
       procedure(AProc: TWebStencilsProcessor)

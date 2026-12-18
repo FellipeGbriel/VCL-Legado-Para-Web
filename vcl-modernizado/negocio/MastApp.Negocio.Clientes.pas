@@ -132,7 +132,7 @@ begin
 
   if AObrigatorio and AValor.Trim.IsEmpty then
   begin
-    AdicionarErro(AErros, ACampo, Format('%s é obrigatório.', [ARotulo]));
+    AdicionarErro(AErros, ACampo, Format('Preencha o campo %s.', [ARotulo]));
     Exit;
   end;
 
@@ -148,7 +148,7 @@ begin
 
   if Length(LBytes) > ATamMax then
     AdicionarErro(AErros, ACampo,
-      Format('%s deve ter no máximo %d bytes (informado: %d).', [ARotulo, ATamMax, Length(LBytes)]));
+      Format('%s passa do limite de %d caracteres. Letras acentuadas podem contar como duas.', [ARotulo, ATamMax]));
 end;
 
 procedure ValidarTaxRate(const ATexto: string; out AValor: Double;

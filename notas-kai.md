@@ -636,9 +636,38 @@ Regras: os .pas em UTF-8 com BOM; confira nos fontes instalados as classes, prop
 Quando terminar, salve um resumo em ..\roteiro\kai-resposta-07.md com: o que foi acrescentado em negocio, o caminho de um POST de edição do navegador até o banco, o que você testou, o que NÃO testou e as suas dúvidas.
 ```
 
-**Resposta do Kai:** (pendente)
+**Resposta do Kai:** texto integral em `roteiro/kai-resposta-07.md`. Sessão em modo **YOLO**. Compilou os dois projetos e
+testou numa cópia, com o banco original conferido por SHA-256.
 
-**Revisão:** (pendente)
+**Prints:** `kai-21-clientes-testes.png`, `kai-22-encerrando-servidor.png`, `kai-23-resposta-clientes.png`; telas
+`web-06-clientes` a `web-11-clientes-celular`.
+
+**Revisão:** aceito, com três correções pequenas (versão do Kai: commit `6f411cf`). Em `vcl-modernizado`, só a
+unit de clientes mudou, e só por acréscimo.
+
+**Verificação final:** 47 verificações HTTP, 11 no Chrome e 34 do Passo 6, sem falhas. O `DataMod` do VCL abriu o banco
+gravado pela web.
+
+**Correções:**
+
+1. **Botão Voltar sem a página.** O HTMX guarda as páginas visitadas. Quando a página não está mais guardada, ele a pede de
+   novo, também com `HX-Request`, e o servidor devolvia só as linhas: sumiam o menu e a busca. A rota agora olha também
+   `HX-History-Restore-Request`. **A falha era do prompt**, que dizia "com HX-Request, só as linhas", e o Kai obedeceu.
+2. **Cópia da página no navegador.** A cópia guardada pelo HTMX continha dados de clientes e, ao voltar, mostrava o campo
+   de busca vazio com a lista filtrada. `hx-history="false"` no `<body>` desliga a cópia.
+3. **Mensagens para o usuário.** "Deve ter no máximo 30 bytes" e "Empresa é obrigatório" foram reescritas.
+
+**Erro da revisão:** quatro falhas do primeiro teste eram do próprio teste, que contava links. O Kai pôs dois por linha
+(número e empresa), o que o prompt permitia.
+
+**Observação sobre o modo YOLO:** o `mastweb.exe` estava aberto e travava a compilação. O Kai descobriu a causa e encerrou
+o processo sem perguntar. Aqui não houve dano; num servidor em uso, derrubaria os usuários.
+
+**Lições:**
+
+1. A IA segue o prompt à risca, inclusive onde ele está incompleto. Quem revisa também revisa o próprio pedido.
+2. O Kai avisou que não testou o botão Voltar num navegador. O bug estava exatamente ali.
+3. No modo YOLO, feche antes o que não pode ser interrompido.
 
 ---
 
