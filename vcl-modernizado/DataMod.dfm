@@ -204,7 +204,7 @@ object MastData: TMastData
     end
     object OrdersTerms: TStringField
       FieldName = 'Terms'
-      Size = 6
+      Size = 7
     end
     object OrdersPaymentMethod: TStringField
       FieldName = 'PaymentMethod'
@@ -316,7 +316,7 @@ object MastData: TMastData
     BeforeEdit = ItemsBeforeEdit
     BeforePost = ItemsBeforePost
     AfterPost = ItemsAfterPost
-    BeforeDelete = EnsureOrdersEdit
+    BeforeDelete = ItemsBeforeDelete
     AfterDelete = ItemsAfterDelete
     OnCalcFields = ItemsCalcFields
     OnNewRecord = ItemsNewRecord
@@ -752,7 +752,7 @@ object MastData: TMastData
     end
     object OrdersByDateQueryTerms: TStringField
       FieldName = 'Terms'
-      Size = 6
+      Size = 7
     end
     object OrdersByDateQueryPaymentMethod: TStringField
       FieldName = 'PaymentMethod'

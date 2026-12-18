@@ -1,4 +1,4 @@
-program Migrador;
+﻿program Migrador;
 
 {$APPTYPE CONSOLE}
 
@@ -155,7 +155,7 @@ begin
     '  ShipToPhone   VARCHAR(15),' +
     '  ShipVIA       VARCHAR(7),' +
     '  PO            VARCHAR(15),' +
-    '  Terms         VARCHAR(6),' +
+    '  Terms         VARCHAR(7),' +
     '  PaymentMethod VARCHAR(7),' +
     '  ItemsTotal    CURRENCY,' +
     '  TaxRate       FLOAT,' +

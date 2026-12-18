@@ -1,4 +1,4 @@
-
+﻿
 //---------------------------------------------------------------------------
 
 // This software is Copyright (c) 2015 Embarcadero Technologies, Inc. 
@@ -218,7 +218,7 @@ end;
 
 procedure TEdOrderForm.CancelBtnClick(Sender: TObject);
 begin
-  MastData.OrdersAfterCancel(MastData.Orders);
+  MastData.Orders.Cancel;
 end;
 
 { Prints snapshot of the form. An invoice report is available via the Main window }

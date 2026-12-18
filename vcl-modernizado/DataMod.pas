@@ -198,6 +198,7 @@ type
     procedure ItemsAfterDelete(DataSet: TDataSet);
     procedure ItemsAfterPost(DataSet: TDataSet);
     procedure EnsureOrdersEdit(DataSet: TDataSet);
+    procedure ItemsBeforeDelete(DataSet: TDataSet);
     procedure ItemsBeforeEdit(DataSet: TDataSet);
     procedure ItemsBeforeOpen(DataSet: TDataSet);
     procedure ItemsBeforePost(DataSet: TDataSet);
@@ -221,7 +222,9 @@ type
     PrevQty: Longint;         { remembers Item's previous qty }
     DeletingItems: Boolean;   { suppress totals calc. if deleting items }
     FItemNo: Integer;
+    FInsertingItem: Boolean;
     procedure ApplyUpdatesWithCheck(const ADataSets: array of TFDDataSet);
+    procedure UpdateParts(PartNo: Integer; Qty: Longint);
     procedure UpdateTotals;
     procedure DeleteItems;
   public
@@ -328,7 +331,7 @@ end;
 
 procedure TMastData.PartsQueryCalcFields(DataSet: TDataSet);
 begin
-  PartsQueryBackOrd.Value := PecaEmFalta(PartsOnOrder.Value, PartsOnHand.Value);
+  PartsQueryBackOrd.Value := PecaEmFalta(PartsQueryOnOrder.Value, PartsQueryOnHand.Value);
 end;
 
 { If user cancels the updates to the orders table, cancel the updates to
@@ -431,41 +434,47 @@ begin
   OrdersAmountPaid.Value := PEDIDO_AMOUNT_PAID_PADRAO;
 end;
 
+{ Reduce/increase Parts table's OnOrder field }
+
+procedure TMastData.UpdateParts(PartNo: Integer; Qty: Longint);
+begin
+  if (PartNo > 0) and (Qty <> 0) then
+  try
+    if not Parts.Locate('PartNo', PartNo, []) then Abort;
+    Parts.Edit;
+    PartsOnOrder.Value := CalcularNovoOnOrder(PartsOnOrder.Value, Qty);
+    Parts.Post;
+  except
+    on E: Exception do
+      ShowMessage(Format('Error updating parts table for PartNo: %d', [PartNo]));
+  end;
+end;
+
 procedure TMastData.ItemsAfterDelete(DataSet: TDataSet);
 begin
   UpdateTotals;
+  UpdateParts(PrevPartNo, -PrevQty);
 end;
 
 { Update the order totals and the Parts table }
 
 procedure TMastData.ItemsAfterPost(DataSet: TDataSet);
-
-  { Reduce/increase Parts table's OnOrder field }
-
-  procedure UpdateParts(PartNo: Integer; Qty : Longint);
-  begin
-    if (PartNo > 0) and (Qty <> 0) then
-    try
-      if not Parts.Locate('PartNo', PartNo, []) then Abort;
-      Parts.Edit;
-      PartsOnOrder.Value := PartsOnOrder.Value + Qty;
-      Parts.Post;
-    except
-      on E: Exception do
-        ShowMessage(Format('Error updating parts table for PartNo: %d', [PartNo]));
-    end;
-  end;
-
 begin
   { Maintain next available item number }
-  Inc(FItemNo);
+  if FInsertingItem then
+    Inc(FItemNo);
   UpdateTotals;
   if not ((PrevPartNo = ItemsPartNo.Value) and (PrevQty = ItemsQty.Value)) then
   begin
-   { Reduce previous Part#'s OnOrder field by previous Qty }
-    UpdateParts(PrevPartNo, -PrevQty);
-   { Increase new Part#'s OnOrder field by previous Qty }
-    UpdateParts(ItemsPartNo.Value, ItemsQty.Value);
+    if PrevPartNo = ItemsPartNo.Value then
+      UpdateParts(ItemsPartNo.Value, ItemsQty.Value - PrevQty)
+    else
+    begin
+      { Reduce previous Part#'s OnOrder field by previous Qty }
+      UpdateParts(PrevPartNo, -PrevQty);
+      { Increase new Part#'s OnOrder field by new Qty }
+      UpdateParts(ItemsPartNo.Value, ItemsQty.Value);
+    end;
   end;
 end;
 
@@ -476,6 +485,17 @@ end;
 procedure TMastData.EnsureOrdersEdit(DataSet: TDataSet);
 begin
   Orders.Edit;
+end;
+
+procedure TMastData.ItemsBeforeDelete(DataSet: TDataSet);
+begin
+  if not DeletingItems then
+    Orders.Edit;
+  if Items.State <> dsEdit then
+  begin
+    PrevPartNo := ItemsPartNo.Value;
+    PrevQty := ItemsQty.Value;
+  end;
 end;
 
 { Remember previous PartNo and Qty for updating Parts.OnOrder after post.
@@ -502,7 +522,9 @@ end;
 
 procedure TMastData.ItemsBeforePost(DataSet: TDataSet);
 begin
-  ItemsItemNo.Value := FItemNo;
+  FInsertingItem := Items.State = dsInsert;
+  if FInsertingItem then
+    ItemsItemNo.Value := FItemNo;
 end;
 
 { Lookup PartNo info for the item; calculate its extended price }

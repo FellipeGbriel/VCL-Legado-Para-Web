@@ -1,4 +1,4 @@
-
+﻿
 //---------------------------------------------------------------------------
 
 // This software is Copyright (c) 2015 Embarcadero Technologies, Inc. 
@@ -213,7 +213,7 @@ begin
   with QueryCustDlg do
   begin
     MsgLab.Caption := 'Print all orders ranging:';
-    if FromDate = 0 then FromDate := EncodeDate(95, 01, 01);
+    if FromDate = 0 then FromDate := EncodeDate(1995, 01, 01);
     if ToDate = 0 then ToDate := Now;
 
     if ShowModal = mrOk then
