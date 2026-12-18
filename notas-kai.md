@@ -279,6 +279,72 @@ muda o seu `ItemNo` (de 1 para 3); excluir um pedido não devolve o `OnOrder` (c
 
 ---
 
+## Passo 4: Separar as regras de negócio
+
+**Objetivo:** tirar as regras dos eventos do DataModule e colocá-las em três units sem VCL, que o
+servidor web também vai usar. Só mover: o comportamento não pode mudar.
+
+**Antes do prompt, uma rede de segurança:** um programa de teste registrou o comportamento atual do
+DataModule sobre uma cópia do banco. São 14 cenários, com os totais de todos os 205 pedidos e 945 itens
+(valor devido 289.445,55; total dos itens 3.091.761,75) e as mensagens de cada validação. Depois da
+mudança, a saída tem que ser idêntica.
+
+**Por que não corrigir os bugs agora:** mover e corrigir ao mesmo tempo impede saber de onde veio uma
+diferença. Primeiro a regra vai para um lugar só; depois se corrige uma vez, e a correção vale para o
+VCL e para a web.
+
+**Prompt:**
+
+```text
+O projeto mastapp.dproj já roda com FireDAC e SQLite. Agora quero tirar as regras de negócio dos eventos do DataModule e colocá-las em units próprias, que depois serão usadas também por um servidor web. Releia DataMod.pas e DataMod.dfm antes de começar, porque eles receberam correções depois da sua última resposta.
+
+Princípio: só mover, sem mudar o comportamento. O evento do DataModule continua existindo, mas passa a chamar a função da unit de negócio.
+
+1. Crie a pasta vcl-modernizado\negocio com três units e adicione-as ao projeto:
+
+   MastApp.Negocio.Pedidos.pas
+   - total do item (hoje em ItemsCalcFields)
+   - imposto e valor devido do pedido (hoje em OrdersCalcFields e repetido em OrdByCustCalcFields: deixe uma fórmula só e use nos dois lugares)
+   - validações: quantidade mínima, frete não negativo, data de venda não futura
+   - valores padrão de pedido novo e de item novo (hoje em OrdersNewRecord e ItemsNewRecord), como constantes
+   - próximo número de pedido (hoje lido e gravado em NEXTORD dentro de OrdersNewRecord)
+
+   MastApp.Negocio.Clientes.pas
+   - próximo número de cliente (hoje em CustBeforePost, tabela NEXTCUST)
+   - regra que decide se a data da última fatura do cliente deve ser atualizada (hoje em OrdersAfterPost)
+   - validação do período de datas (hoje em QryCust.pas, OkBtnClick)
+
+   MastApp.Negocio.Pecas.pas
+   - regra de peça em falta (OnOrder maior que OnHand), usada em PartsCalcFields e PartsQueryCalcFields
+
+2. Regras para essas units:
+   - Nada de Vcl.*, Forms, Dialogs, Graphics, Controls, DataMod nem variáveis globais. Elas vão rodar em várias threads no servidor web.
+   - Cálculos e validações recebem valores simples (Integer, Double, Currency, TDateTime) e não conhecem datasets nem TField.
+   - Só as funções de numeração acessam o banco, e recebem a TFDConnection como parâmetro.
+   - A numeração precisa ser segura com dois processos abertos no mesmo arquivo: faça o UPDATE que soma 1 antes do SELECT, dentro de uma transação, com rollback em caso de erro.
+   - Validação que falha levanta uma exceção própria, EMastNegocio, com exatamente a mesma mensagem de hoje. Declare EMastNegocio em um lugar só.
+
+3. No DataModule:
+   - Os eventos continuam com os mesmos nomes e chamam as units novas.
+   - NextOrd e NextCust deixam de ser necessários. Remova-os do .pas e do .dfm.
+   - As mensagens e confirmações na tela (Confirm, MessageDlg, ShowMessage) ficam no DataModule e nos formulários.
+
+O que NÃO fazer:
+- Não corrija os bugs conhecidos: PartsQueryCalcFields lendo os campos de Parts, ItemsBeforePost trocando ItemNo na edição, exclusão que não devolve OnOrder, EncodeDate(95, 1, 1). Eles serão a próxima etapa. Vou comparar o resultado antes e depois, e qualquer diferença será tratada como erro.
+- Não crie camada de serviços, repositórios, interfaces nem projeto de testes.
+- Não renomeie componentes nem campos e não mude o visual.
+
+Salve os arquivos .pas em UTF-8 com BOM. Compile pela IDE e corrija até passar.
+
+Quando terminar, salve um resumo em ..\roteiro\kai-resposta-04.md com: cada função criada e de qual evento ela saiu, cada arquivo alterado, o que você testou, o que NÃO testou e as suas dúvidas.
+```
+
+**Resposta do Kai:** (pendente)
+
+**Revisão:** (pendente)
+
+---
+
 ## Nota: o erro do BDE pode ser a página de código do Windows
 
 O teste do "antes" concluiu que o Local SQL do BDE não funcionava neste Windows 11. Essa conclusão foi
