@@ -1,0 +1,22 @@
+@LayoutPage base.html
+<section class="cartao cartao-login">
+  <h1>Entrar</h1>
+  @if query.erro {
+  <p class="alerta alerta-erro" role="alert">Usuário ou senha inválidos</p>
+  }
+  <form method="post" action="/login" class="formulario">
+    <input type="hidden" name="returnUrl" value="@query.returnUrl">
+
+    <div class="campo">
+      <label for="username">Usuário</label>
+      <input type="text" id="username" name="username" required autocomplete="username" autofocus>
+    </div>
+
+    <div class="campo">
+      <label for="password">Senha</label>
+      <input type="password" id="password" name="password" required autocomplete="current-password">
+    </div>
+
+    <button type="submit" class="btn-primario">Entrar</button>
+  </form>
+</section>

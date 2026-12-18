@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>@pagina.titulo - MastApp</title>
+  <link rel="stylesheet" href="/static/estilo.css">
+  <script src="/static/htmx.min.js" defer></script>
+</head>
+<body>
+  <header class="topo">
+    <div class="container topo-interno">
+      <a class="marca" href="/">MastApp</a>
+      @if session.Authenticated {
+      <nav class="navegacao" aria-label="Navegação principal">
+        <a href="/">Início</a>
+        <span class="usuario">@session.UserName</span>
+        <form method="post" action="/logout" class="form-sair">
+          <button type="submit" class="btn-sair">Sair</button>
+        </form>
+      </nav>
+      }
+    </div>
+  </header>
+
+  <main class="container conteudo">
+    @RenderBody
+  </main>
+
+  <footer class="rodape">
+    <div class="container">
+      Marine Adventures &amp; Sunken Treasures
+    </div>
+  </footer>
+</body>
+</html>
