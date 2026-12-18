@@ -1,8 +1,23 @@
 # Notas do Kai: diário da migração
 
-Registro de cada passo da migração feito com o Kai: o prompt usado, a resposta do Kai,
-os prints associados e o que foi revisado ou corrigido, e por quê. Este arquivo alimenta
-o capítulo "Aprendendo a trabalhar com o Kai".
+Registro dos oito pedidos feitos ao Kai durante a migração. Para cada um: o objetivo, o texto enviado, o que o
+Kai entregou, o que a revisão encontrou e as lições. É o complemento do capítulo 10 do livro.
+
+A numeração é a dos **pedidos**, e não a dos passos dos capítulos 7 e 9:
+
+| Pedido | Assunto | Capítulo do livro |
+|---|---|---|
+| 1 | Diagnóstico do sistema | 6 |
+| 2 | Copiar os dados do Paradox para o SQLite | 7 |
+| 3 | Trocar o BDE por FireDAC | 7 |
+| 4 | Separar as regras de negócio | 7 |
+| 5 | Corrigir os bugs antigos | 7 |
+| 6 | Servidor, layout e login | 9 |
+| 7 | Clientes: busca, edição e inclusão | 9 |
+| 8 | Consulta de pedidos | 9 |
+
+Os pedidos estão como foram enviados. Só mudou a pasta em que o Kai salvava o resumo de cada um. Alguns citam testes e
+programas de apoio que não acompanham o projeto.
 
 ## Ambiente
 
@@ -10,16 +25,16 @@ o capítulo "Aprendendo a trabalhar com o Kai".
 |---|---|
 | RAD Studio | 13.2 Florence (37.0) |
 | Kai | 1.1.2 |
-| Agente e modelo usados | Google Antigravity (ACP), modelo Neon (só para registro: o livro não recomenda modelo) |
+| Agente e modelo usados | Google Antigravity (ACP), modelo Neon. Só para registro: não é uma recomendação |
 | Esforço e modo da sessão | High / Default |
 | Pasta de trabalho | `vcl-modernizado\` |
 
-> Os resultados variam conforme o modelo. O que importa no livro é o método:
+> Os resultados variam conforme o modelo. O que importa é o método:
 > pedir pouco por vez, exigir que o Kai cite arquivo e linha, e revisar antes de aceitar.
 
 ---
 
-## Passo 1: Diagnóstico do sistema legado
+## Pedido 1: Diagnóstico do sistema legado
 
 **Objetivo:** entender o projeto antes de mudar qualquer coisa. Nenhum arquivo é alterado.
 
@@ -39,18 +54,14 @@ Leia os arquivos .pas e .dfm do projeto e responda em português:
 Quando não tiver certeza de algo, diga que não tem certeza em vez de supor.
 ```
 
-**Resposta do Kai:** texto integral em `roteiro/kai-resposta-01.txt` (748 linhas). A resposta não
-cabia num copiar e colar do chat; por isso foi pedido ao Kai, numa segunda mensagem, que
-salvasse a resposta num arquivo (`diagnostico.txt`, depois movido para `roteiro\`).
+**Resposta do Kai:** 748 linhas. Como ela não cabia em um copiar e colar do chat, uma segunda mensagem pediu que o Kai a
+salvasse em um arquivo. As referências BUG e RISCO abaixo são os números dados por ele.
 
 **Como o Kai trabalhou:** listou os arquivos com um comando PowerShell, chamou
 `Kai_getProjectInfo` e leu cerca de 33 arquivos com `view_file`. Não alterou nenhum
 arquivo do projeto. Ao iniciar a sessão, o Kai criou um `AGENTS.md` na pasta do projeto,
 com instruções para o agente usar as ferramentas MCP do Kai (`getEditorLines`,
 `applyEdit`, `addFileToProject`, `runProject` etc.) em vez de ler e gravar o disco direto.
-
-**Prints:** `kai-06-prompt-diagnostico.png` (prompt colado, antes de enviar) e
-`kai-07-resposta-diagnostico.png` (início da seção 1 da resposta).
 
 **Revisão:** cada afirmação abaixo foi conferida no código.
 
@@ -75,7 +86,7 @@ com instruções para o agente usar as ferramentas MCP do Kai (`getEditorLines`,
   a opção 'Prepaid' com 7 letras (BUG 7); grid do `SearchDlg` com colunas de Parts em
   `ShowModalCust`, que não tem chamadores (BUG 11); `ORDER BY ... descending` não roda em
   SQLite (RISCO 1); estado global em `TMastData` incompatível com servidor web (RISCO 10).
-- **O Kai corrigiu a minha lista:** eu tinha anotado que o RPTSMITH.CON era gravado na pasta
+- **O Kai corrigiu a nossa lista:** ela dizia que o RPTSMITH.CON era gravado na pasta
   atual. O Kai disse que `TIniFile` sem caminho grava na pasta do Windows, e está certo
   (é o comportamento de `WritePrivateProfileString`). Boa lição: revisar vale nos dois sentidos.
 - **Ponto discutível:** BUG 8 (`CloseBtn` com `Cancel = True` e `ModalResult = mrOk`) parece
@@ -84,8 +95,8 @@ com instruções para o agente usar as ferramentas MCP do Kai (`getEditorLines`,
   `Data.DB.pas` do 13.2 tem exatamente 13 valores e o projeto compila. O Kai marcou esse
   ponto como incerto, que era o comportamento pedido.
 - **Plano (seção 5) maior que o necessário:** propõe camada de serviços, DUnitX,
-  `TFDSchemaAdapter` e cita Horse/DataSnap/RAD Server. Para o livro, o plano é reduzido a
-  passos pequenos e ao WebBroker, que é a stack escolhida.
+  `TFDSchemaAdapter` e cita Horse/DataSnap/RAD Server. O plano foi reduzido a
+  passos pequenos e ao WebBroker, que é a tecnologia escolhida.
 
 **Correções e decisões:**
 
@@ -94,7 +105,7 @@ com instruções para o agente usar as ferramentas MCP do Kai (`getEditorLines`,
 
 ---
 
-## Passo 2: Migrar os dados do Paradox para SQLite
+## Pedido 2: Migrar os dados do Paradox para SQLite
 
 **Objetivo:** um utilitário de console (`migrador\`) que lê o Paradox pelo BDE (só `TTable`)
 e grava num SQLite novo (`dados\mastapp.db`) com FireDAC. O projeto VCL não muda.
@@ -136,12 +147,9 @@ Use apenas classes e propriedades que existam no RAD Studio 13.2. Se não tiver 
 Quando terminar, salve um resumo da sua resposta (o que criou, decisões tomadas e dúvidas) no arquivo ..\migrador\resposta-kai.md.
 ```
 
-**Resposta do Kai:** texto integral em `roteiro/kai-resposta-02.md`. Criou `migrador\Migrador.dpr`
+**Resposta do Kai:** Criou `migrador\Migrador.dpr`
 (programa de console em um arquivo só). Durante o trabalho pediu permissão para
 `invoke_subagent` (opções na tela: Allow Always, Allow, Deny).
-
-**Prints:** `kai-08-permissao-subagente.png` (pedido de permissão) e
-`kai-09-resposta-migrador.png` (fim da resposta, com a seção "Dúvidas / pontos não verificados").
 
 **Revisão:**
 
@@ -156,7 +164,7 @@ Quando terminar, salve um resumo da sua resposta (o que criou, decisões tomadas
 - **Honestidade útil:** avisou que não compilou nem rodou, e que supôs a estrutura de VENDORS e
   NEXTITEM. As suposições estavam certas, conferidas pelo BDE.
 
-**Correções e decisões (feitas no código do Kai):**
+**Correções no código do Kai:**
 
 | Correção | Por quê |
 |---|---|
@@ -164,11 +172,11 @@ Quando terminar, salve um resumo da sua resposta (o que criou, decisões tomadas
 | Criado o índice `PARTS.Description` | Existe no Paradox (`ByDescription`) e faltou |
 | Removido o índice `ORDERS.EmpNo` | Não existe no Paradox; o Kai inferiu |
 
-- `dados\mastapp.db` vai para o git: o leitor não precisa instalar o BDE para seguir o livro.
+- O `dados\mastapp.db` acompanha o projeto: não é preciso instalar o BDE para seguir o livro.
 
 ---
 
-## Passo 3: Trocar o BDE por FireDAC no código
+## Pedido 3: Trocar o BDE por FireDAC no código
 
 ### 3a. reFind: a conversão mecânica (sem IA)
 
@@ -179,7 +187,7 @@ oficiais: `FireDAC_Migrate_BDE.txt`. Comando, dentro de `vcl-modernizado\`:
 reFind.exe *.pas *.dfm /X:..\original\FireDAC_Migrate_BDE.txt /B:2
 ```
 
-`/B:2` não cria .bak (o git já guarda o antes). Saída completa em `roteiro/refind-saida.txt`.
+`/B:2` não cria .bak (o git já guarda o antes).
 Na 2.11.1 existe `/V:0|1|2` para o nível de mensagens, e a ajuda não lista mais `/Q`, que
 aparece em documentação da versão 2.5. Há regras prontas também para ADO, dbExpress e IBX, em
 `Samples\Object Pascal\Database\FireDAC\Tool\reFind\`.
@@ -235,16 +243,11 @@ O que NÃO fazer nesta etapa:
 
 Se você tiver como compilar pela IDE, compile e corrija até passar. Se não tiver, diga isso claramente.
 
-Quando terminar, salve um resumo em ..\roteiro\kai-resposta-03.md com: cada arquivo alterado e o motivo, o que você testou e o que não testou, e as suas dúvidas.
+Quando terminar, salve um resumo em ..\kai-resposta-03.md com: cada arquivo alterado e o motivo, o que você testou e o que não testou, e as suas dúvidas.
 ```
 
-**Resposta do Kai:** texto integral em `roteiro/kai-resposta-03.md`. Compilou pela IDE (0 erros) e
+**Resposta do Kai:** Compilou pela IDE (0 erros) e
 avisou que **não** testou a aplicação em execução.
-
-**Prints:** `kai-10-permissao-arquivos.png` e `kai-11-permissao-busca.png` (pedidos de permissão),
-`kai-12-resposta-firedac.png` (fim da resposta; o seletor de modo está em **YOLO**) e
-`kai-13-recarregar-modulo.png` (a IDE avisa que o arquivo mudou no disco e na memória).
-Telas do sistema: `depois-01` a `depois-06`.
 
 **Acertos:**
 
@@ -255,7 +258,7 @@ Telas do sistema: `depois-01` a `depois-06`.
 - Respeitou os limites: não corrigiu regra de negócio nem mudou o visual.
 
 **"Compila" não é "funciona":** um programa de teste usou o `DataMod` sobre uma cópia do banco
-(abrir, consultar, incluir, editar, excluir, forçar erro). Na versão do Kai (commit `a1a3d40`):
+(abrir, consultar, incluir, editar, excluir, forçar erro). Na versão do Kai:
 
 | Falha em execução | Causa | Correção |
 |---|---|---|
@@ -279,7 +282,7 @@ muda o seu `ItemNo` (de 1 para 3); excluir um pedido não devolve o `OnOrder` (c
 
 ---
 
-## Passo 4: Separar as regras de negócio
+## Pedido 4: Separar as regras de negócio
 
 **Objetivo:** tirar as regras dos eventos do DataModule e colocá-las em três units sem VCL, que o
 servidor web também vai usar. Só mover: o comportamento não pode mudar.
@@ -336,15 +339,12 @@ O que NÃO fazer:
 
 Salve os arquivos .pas em UTF-8 com BOM. Compile pela IDE e corrija até passar.
 
-Quando terminar, salve um resumo em ..\roteiro\kai-resposta-04.md com: cada função criada e de qual evento ela saiu, cada arquivo alterado, o que você testou, o que NÃO testou e as suas dúvidas.
+Quando terminar, salve um resumo em ..\kai-resposta-04.md com: cada função criada e de qual evento ela saiu, cada arquivo alterado, o que você testou, o que NÃO testou e as suas dúvidas.
 ```
 
-**Resposta do Kai:** texto integral em `roteiro/kai-resposta-04.md`. Compilou pela IDE (0 erros) e
+**Resposta do Kai:** Compilou pela IDE (0 erros) e
 avisou que **não** testou em execução nem com dois processos. A IDE travou depois que o Kai terminou;
 nada se perdeu, porque tudo já estava gravado no disco.
-
-**Prints:** `kai-14-resposta-regras.png` (fim da resposta) e `kai-15-projeto-negocio.png` (as três units no
-painel Projects).
 
 **Revisão:**
 
@@ -360,7 +360,7 @@ painel Projects).
 
 | Versão | Números gerados | Repetidos | Processos com erro |
 |---|---|---|---|
-| Kai (commit `8992444`) | 80 de 320 | 0 | 3 de 4: `database is locked` |
+| Kai | 80 de 320 | 0 | 3 de 4: `database is locked` |
 | Corrigida | 320 de 320 | 0 | 0 |
 
 O Kai afirmou que o SQLite esperaria até 10 segundos (`BusyTimeout`). O valor padrão existe, mas o
@@ -374,7 +374,7 @@ foi ligar `LockWait` na conexão do `DataMod`. A conexão do servidor web vai pr
 
 ---
 
-## Passo 5: Corrigir os bugs que vieram do original
+## Pedido 5: Corrigir os bugs que vieram do original
 
 **Objetivo:** corrigir seis bugs antigos, agora que as regras estão separadas e cobertas por testes.
 
@@ -393,7 +393,7 @@ Os bugs 4 (botão Cancel Edits) e 5 (ano 95) foram confirmados pela leitura do c
 `Orders.Cancel`, não o botão.
 
 **Prova de que o esperado é possível:** as correções 1, 2, 3 e 6 foram feitas antes numa cópia
-descartável, e todos os testes passaram. Comparando com a referência do Passo 4, só duas linhas mudaram:
+descartável, e todos os testes passaram. Comparando com a referência do Pedido 4, só duas linhas mudaram:
 o `ItemNo` após a edição e o `OnOrder` após a exclusão. É o que se espera também da versão do Kai.
 
 **Uma decisão de negócio, não de código:** no banco de exemplo, o `OnOrder` não corresponde à soma dos
@@ -434,24 +434,20 @@ Regras:
 
 Salve os arquivos .pas em UTF-8 com BOM. Compile pela IDE e corrija até passar.
 
-Quando terminar, salve um resumo em ..\roteiro\kai-resposta-05.md com: a causa de cada bug (arquivo e linha), o que mudou, o que você testou, o que NÃO testou, outros problemas que encontrou e as suas dúvidas.
+Quando terminar, salve um resumo em ..\kai-resposta-05.md com: a causa de cada bug (arquivo e linha), o que mudou, o que você testou, o que NÃO testou, outros problemas que encontrou e as suas dúvidas.
 ```
 
-**Resposta do Kai:** texto integral em `roteiro/kai-resposta-05.md`. Apontou a causa de cada bug, compilou
+**Resposta do Kai:** Apontou a causa de cada bug, compilou
 (0 erros) e avisou que não testou em execução.
 
-**Prints:** `kai-16-causa-bugs.png`, `kai-17-resposta-gerando.png`, `kai-18-resposta-bugs.png` (modo **YOLO**).
-Tela corrigida: `depois-07-cancelar-pedido.png` e `depois-08-confirmacao.png`, capturadas do formulário real
-aberto por um programa de teste.
-
-**Revisão:** aceito **sem nenhuma correção** (commit `c2993b8`).
+**Revisão:** aceito **sem nenhuma correção**.
 
 - Teste dos bugs: 8 cenários, 0 falhas. Antes do banco novo, só `Terms` falhava, como previsto.
-- Comparação com a referência do Passo 4: mudaram só as duas linhas previstas.
+- Comparação com a referência do Pedido 4: mudaram só as duas linhas previstas.
 - Botão **Cancel Edits** testado no formulário real: "No" mantém o pedido e os 2 itens; "Yes" descarta tudo.
 - Bug 5 (ano 95) conferido só pela leitura do código.
 - Banco gerado de novo pelo migrador: mesmos dados nas 9 tabelas; só mudou `Terms`, para `VARCHAR(7)`.
-- **Melhor que o protótipo da revisão:** ao mudar só a quantidade, o Kai aplica a diferença de uma vez.
+- **Melhor do que havíamos previsto:** ao mudar só a quantidade, o Kai aplica a diferença de uma vez.
   Subtrair e depois somar passaria pelo limite de zero no meio da conta e daria saldo errado.
 
 **Onde o Kai errou:** listou como problema que fechar a janela no **X** cancela só `Orders` e deixa
@@ -474,10 +470,10 @@ cancelamento dispara `OrdersAfterCancel`, que limpa as quatro tabelas. Ele leu a
 ## Decisões
 
 - O VCL e o servidor web usam as mesmas units de `negocio`. O `DataMod` não vai para a web, porque depende de janelas.
-- A web terá clientes, consulta de pedidos e **pedido novo** com itens.
+- A web tem clientes e consulta de pedidos. A inclusão de pedidos continua no VCL.
 - HTMX 2.0.11 guardado no projeto (Zero-Clause BSD), conferido byte a byte com o repositório oficial.
 
-## O que o protótipo ensinou antes do primeiro prompt
+## O que um protótipo ensinou antes do primeiro pedido
 
 | Armadilha | Evidência | Solução |
 |---|---|---|
@@ -490,12 +486,12 @@ cancelamento dispara `OrdersAfterCancel`, que limpa as quatro tabelas. Ele leu a
 | Sessão vencida com HTMX | a tela de login apareceria dentro da tabela | cabeçalho `HX-Redirect` |
 | `@session` impresso como texto | processador criado sem Owner | passar o web module como Owner |
 
-**Lição:** o teste com quatro **processos** (Passo 4) não revelou o problema do cache, que só existe entre **threads** do
+**Lição:** o teste com quatro **processos** (Pedido 4) não revelou o problema do cache, que só existe entre **threads** do
 mesmo processo. Teste nas condições em que o sistema vai rodar.
 
 ---
 
-## Passo 6: Servidor, layout, login e sessão
+## Pedido 6: Servidor, layout, login e sessão
 
 **Teste de aceitação:** escrito antes do prompt e aprovado numa implementação de referência descartável.
 
@@ -544,16 +540,13 @@ Regras:
 
 Compile pela IDE e corrija até passar.
 
-Quando terminar, salve um resumo em ..\roteiro\kai-resposta-06.md com: os arquivos criados e o papel de cada um, o caminho de uma requisição de /login até a página inicial, o que você testou, o que NÃO testou e as suas dúvidas.
+Quando terminar, salve um resumo em ..\kai-resposta-06.md com: os arquivos criados e o papel de cada um, o caminho de uma requisição de /login até a página inicial, o que você testou, o que NÃO testou e as suas dúvidas.
 ```
 
-**Resposta do Kai:** texto integral em `roteiro/kai-resposta-06.md`. Compilou (0 erros, 0 avisos) e, pela primeira vez,
+**Resposta do Kai:** Compilou (0 erros, 0 avisos) e, pela primeira vez,
 **testou o programa em execução**, com 15 verificações próprias.
 
-**Prints:** `kai-19-resposta-servidor.png`, `kai-20-projeto-mastweb.png`; telas `web-01-login`, `web-02-login-erro`,
-`web-03-inicio`, `web-04-404` e `web-05-celular`.
-
-**Revisão:** aceito com **uma linha** de correção (versão do Kai: commit `2ad48fc`).
+**Revisão:** aceito com **uma linha** de correção.
 
 - Teste de aceitação: 34 verificações, 0 falhas, incluindo 60 acessos simultâneos e a página 500.
 - No Chrome: HTMX carregado, cookie de sessão invisível ao JavaScript, sem rolagem lateral no celular.
@@ -570,10 +563,13 @@ causa no fonte (`TWebFormsAuthenticator.Redirect`). Não vale a complexidade de 
 
 1. Pedir "o que você NÃO testou" deu o roteiro da revisão: o Kai listou a página 500, o navegador e a carga.
 2. Prompt com as armadilhas já conhecidas evitou retrabalho: nenhuma delas apareceu no código.
+3. **Uma falha passou pela primeira revisão.** O login comparava usuário e senha em tempo constante, mas ligava as duas
+   comparações com `and`. O Delphi para no primeiro resultado falso: com o usuário errado, a senha nem era comparada, e
+   a resposta vinha um pouco antes. A correção foi guardar os dois resultados em variáveis e só depois usar o `and`.
 
 ---
 
-## Passo 7: Clientes, com busca, edição e inclusão
+## Pedido 7: Clientes, com busca, edição e inclusão
 
 **Objetivo:** primeira tela web com dados, e o primeiro uso das units de `negocio` fora do VCL.
 
@@ -633,19 +629,16 @@ Não crie telas de pedidos ainda. Em vcl-modernizado\, altere só MastApp.Negoci
 
 Regras: os .pas em UTF-8 com BOM; confira nos fontes instalados as classes, propriedades e diretivas que usar; não altere o banco em dados\ durante os testes: trabalhe numa cópia. Compile mastweb e mastapp pela IDE e corrija até passar.
 
-Quando terminar, salve um resumo em ..\roteiro\kai-resposta-07.md com: o que foi acrescentado em negocio, o caminho de um POST de edição do navegador até o banco, o que você testou, o que NÃO testou e as suas dúvidas.
+Quando terminar, salve um resumo em ..\kai-resposta-07.md com: o que foi acrescentado em negocio, o caminho de um POST de edição do navegador até o banco, o que você testou, o que NÃO testou e as suas dúvidas.
 ```
 
-**Resposta do Kai:** texto integral em `roteiro/kai-resposta-07.md`. Sessão em modo **YOLO**. Compilou os dois projetos e
+**Resposta do Kai:** Sessão em modo **YOLO**. Compilou os dois projetos e
 testou numa cópia, com o banco original conferido por SHA-256.
 
-**Prints:** `kai-21-clientes-testes.png`, `kai-22-encerrando-servidor.png`, `kai-23-resposta-clientes.png`; telas
-`web-06-clientes` a `web-11-clientes-celular`.
-
-**Revisão:** aceito, com três correções pequenas (versão do Kai: commit `6f411cf`). Em `vcl-modernizado`, só a
+**Revisão:** aceito, com três correções pequenas. Em `vcl-modernizado`, só a
 unit de clientes mudou, e só por acréscimo.
 
-**Verificação final:** 47 verificações HTTP, 11 no Chrome e 34 do Passo 6, sem falhas. O `DataMod` do VCL abriu o banco
+**Verificação final:** 47 verificações HTTP, 11 no Chrome e 34 do Pedido 6, sem falhas. O `DataMod` do VCL abriu o banco
 gravado pela web.
 
 **Correções:**
@@ -671,12 +664,11 @@ o processo sem perguntar. Aqui não houve dano; num servidor em uso, derrubaria 
 
 ---
 
-## Passo 8: Consulta de pedidos (último passo do código)
+## Pedido 8: Consulta de pedidos (último pedido do código)
 
 **Objetivo:** lista e detalhe de pedidos, com os valores calculados pelas mesmas funções do VCL.
 
-**Escopo:** por decisão do autor, o código termina aqui. A inclusão de pedidos pela web fica como sugestão de próximo
-passo no livro, e não haverá `build.bat`: o cliente compila pelo RAD Studio.
+**Escopo:** o código termina aqui. A inclusão de pedidos pela web é uma sugestão do capítulo 16 do livro.
 
 **O que a preparação revelou nos dados do sample:**
 
@@ -732,15 +724,13 @@ Regras: os .pas em UTF-8 com BOM; confira nos fontes instalados as classes, prop
 
 Confira os cálculos com estes números, tirados do VCL: pedido 1003, imposto 56,25 e valor devido 1.306,25; soma do valor devido dos 205 pedidos, 289.445,55.
 
-Quando terminar, salve um resumo em ..\roteiro\kai-resposta-08.md com: de onde vem cada número da tela de detalhe, o que você testou, o que NÃO testou e as suas dúvidas.
+Quando terminar, salve um resumo em ..\kai-resposta-08.md com: de onde vem cada número da tela de detalhe, o que você testou, o que NÃO testou e as suas dúvidas.
 ```
 
-**Resposta do Kai:** texto integral em `roteiro/kai-resposta-08.md`. Sessão em modo **YOLO**. `vcl-modernizado` não foi
+**Resposta do Kai:** Sessão em modo **YOLO**. `vcl-modernizado` não foi
 alterado.
 
-**Prints:** `kai-24-resposta-pedidos.png`; telas `web-12-pedidos` a `web-15-pedido-celular`.
-
-**Revisão:** passou em todos os testes **na primeira entrega** (versão do Kai: commit `c4343f0`). Os 205 pedidos
+**Revisão:** passou em todos os testes **na primeira entrega**. Os 205 pedidos
 têm os mesmos totais do VCL. Dois reforços foram feitos depois.
 
 **1. Bug do WebStencils, descoberto pelo Kai.** Ao acrescentar o link "Ver pedidos", a mensagem de erro da alíquota sumiu
@@ -757,7 +747,7 @@ bytes do parser (`ParseBufSize`, em `Web.Stencils.pas`).
 **2. `Cache-Control: no-store` em todas as páginas.** Só as listas tinham. O cabeçalho foi para `EnviarPagina`, e o teste
 confirma que, depois do Sair, o botão Voltar leva ao login.
 
-**Verificação final:** 44 verificações de pedidos e 47 de clientes, cada uma com LF e com CRLF; 34 do Passo 6; 9 de
+**Verificação final:** 44 verificações de pedidos e 47 de clientes, cada uma com LF e com CRLF; 34 do Pedido 6; 9 de
 pedidos e 11 de clientes no Chrome. Nenhuma falha.
 
 **Dúvidas do Kai, respondidas:** cliente inexistente no filtro continua com a lista vazia, sem 404; peça não cadastrada
@@ -765,17 +755,14 @@ continua valendo zero, com o aviso de diferença. Nenhum dos dois casos ocorre n
 
 **Lições:**
 
-1. O prompt acumulou as lições dos passos anteriores, e o resultado veio certo de primeira.
+1. O prompt acumulou as lições dos pedidos anteriores, e o resultado veio certo de primeira.
 2. Leia o relatório inteiro. O achado mais importante estava numa nota entre parênteses.
 3. O diagnóstico da IA pode estar certo e a correção, errada. "Parou de acontecer" não é o mesmo que "está resolvido".
 
 ---
 
-## Nota: o erro do BDE pode ser a página de código do Windows
+## Nota: o erro do BDE no pedido 2
 
-O teste do "antes" concluiu que o Local SQL do BDE não funcionava neste Windows 11. Essa conclusão foi
-apressada. A pilha do erro aponta `OsLdOemToAnsi` (conversão OEM/ANSI) em `IDAPI32.DLL`, e esta máquina
-está com ACP e OEMCP em **65001** (opção "Beta: usar Unicode UTF-8 para suporte a idiomas em âmbito
-mundial"). O BDE é de 2001 e espera páginas de um byte. **Hipótese forte, ainda não confirmada:** para
-confirmar, é preciso desligar a opção, reiniciar e testar de novo. O livro não deve afirmar que o BDE
-não funciona no Windows 11.
+O pedido 2 diz que qualquer `TQuery` do BDE falha neste Windows. Isso vale para a máquina em que o projeto foi feito, e não
+necessariamente para a sua. Ela usa a opção "Beta: usar Unicode UTF-8 para suporte a idiomas em âmbito mundial", e o BDE
+espera páginas de código de um byte. Essa é a causa mais provável, mas não foi confirmada.
