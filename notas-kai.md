@@ -573,6 +573,75 @@ causa no fonte (`TWebFormsAuthenticator.Redirect`). Não vale a complexidade de 
 
 ---
 
+## Passo 7: Clientes, com busca, edição e inclusão
+
+**Objetivo:** primeira tela web com dados, e o primeiro uso das units de `negocio` fora do VCL.
+
+**O que a preparação revelou:** a web pode gravar algo que o VCL não consegue ler. Os campos do VCL são `TStringField`, que
+medem o tamanho em bytes na página de código ANSI. Neste Windows (UTF-8), 16 letras "ã" já passam de 30 bytes, e a
+tabela inteira deixa de abrir:
+
+`[FireDAC][DatS]-32. Variable length column [Company] overflow. Value length - [32], column maximum length - [30]`
+
+Por isso a regra de tamanho fica na unit compartilhada e mede como o VCL mede.
+
+**Lição:** quando dois programas usam o mesmo banco, o mais restritivo define a regra.
+
+**Teste de aceitação:** 47 verificações HTTP e 6 no Chrome, escritas antes do prompt e provadas numa versão de
+referência descartável. O banco gravado por ela também foi aberto pelo `DataMod` do VCL, sem erro.
+
+**Prompt:**
+
+```text
+O servidor em web\mastweb.dproj já tem layout, login e sessão. Agora quero a primeira tela com dados: clientes, com busca, edição e inclusão. Ela usa as mesmas units de negócio do projeto VCL, sem copiar código. Releia MastWeb.Modulo.pas, o .dfm, os templates e vcl-modernizado\negocio\MastApp.Negocio.Clientes.pas antes de começar.
+
+Não crie telas de pedidos ainda. Em vcl-modernizado\, altere só MastApp.Negocio.Clientes.pas, e só para acrescentar.
+
+1. Validação em vcl-modernizado\negocio\MastApp.Negocio.Clientes.pas
+   Acrescente uma função que valida os dados de um cliente e devolve TODOS os erros de uma vez, um por campo, com mensagens em português. Continua sem Vcl.*, sem datasets e sem variáveis globais. As funções que já existem não mudam.
+   - Company: obrigatório (só espaços não vale), até 30.
+   - Addr1 e Addr2 até 30, City 15, State 20, Zip 10, Country 20, Phone 15, FAX 15, Contact 20.
+   - O tamanho é medido como o VCL mede: em bytes na página de código ANSI do Windows (TEncoding.ANSI), não em quantidade de letras. Motivo: os campos do VCL são TStringField. Com o Windows em UTF-8, "ã" ocupa 2 bytes, e um nome maior que o campo impede a tabela inteira de abrir no VCL.
+   - Recuse letras que não existem nessa página de código e caracteres de controle, como quebra de linha.
+   - TaxRate: de 0 a 100, com vírgula ou ponto decimal. Vazio vale 0. Recuse NaN, INF e separador de milhar. O resultado não pode depender da configuração regional da máquina.
+
+2. Unit nova web\MastWeb.Dados.pas: conexão e consultas
+   - Uma conexão FireDAC por requisição, criada e liberada nela. Nada de conexão global.
+   - Banco ..\dados\mastapp.db, relativo ao executável. Parâmetros: LockingMode=Normal, SharedCache=False, DateTimeFormat=String e UpdateOptions.LockWait = True. SharedCache=False e LockWait são obrigatórios: com o cache compartilhado ligado, que é o padrão, gravações simultâneas falham com "database table is locked".
+   - SQL sempre com parâmetros. Nunca monte SQL com texto vindo do usuário.
+   - Inclusão: número com ProximoNumeroCliente e INSERT na mesma transação. Validar antes, para não gastar número com erro.
+   - Edição: UPDATE só dos campos do formulário. LastInvoiceDate nunca é alterada pela web. Campo vazio é gravado como NULL.
+
+3. Rotas (todas exigem login, o que já é o padrão)
+   - GET /clientes?q= : tabela com número, empresa, cidade, país, telefone e última fatura (dd/mm/aaaa), em ordem de empresa. Procura em parte do nome ou no número exato. Os caracteres %, _ e \ digitados são texto comum, não curingas. Mostra no máximo 50 clientes e avisa quando há mais. Sem resultado, mostra "Nenhum cliente encontrado".
+   - GET e POST /clientes/editar?id= : id inexistente, vazio ou que não é número devolve a página 404.
+   - GET e POST /clientes/novo.
+   - Depois de salvar, redirecione para /clientes/editar?id=N&salvo=1, que mostra "Cliente salvo".
+   - Com erro de validação: status 422, a mesma página, o que foi digitado mantido e a mensagem ao lado de cada campo, num elemento com id erro-<campo>.
+   - GET nunca altera dados.
+
+4. HTMX só na busca
+   - O campo de busca (name="q") atualiza a tabela enquanto a pessoa digita: espera 300 ms, cancela a requisição anterior e atualiza o endereço do navegador. O destino é o <tbody id="linhas">.
+   - A rota é a mesma. Com o cabeçalho HX-Request, devolve só as linhas; sem ele, a página inteira. As linhas ficam num template só, usado nos dois casos com @Import.
+   - Envie os cabeçalhos Vary: HX-Request e Cache-Control: no-store. Sem eles, o botão Voltar pode mostrar só o trecho da tabela.
+   - Sem JavaScript, a busca continua funcionando com Enter. Os formulários de cliente são HTML comum, sem HTMX.
+
+5. Aparência
+   - Link "Clientes" no menu. Nomes dos campos do formulário em minúsculas: company, addr1, addr2, city, state, zip, country, phone, fax, taxrate, contact. Cada um com <label> em português e maxlength.
+   - Use o estilo.css atual. No celular, a página não pode ter rolagem lateral; se a tabela for larga, só ela rola.
+   - Nunca use @\valor.
+
+Regras: os .pas em UTF-8 com BOM; confira nos fontes instalados as classes, propriedades e diretivas que usar; não altere o banco em dados\ durante os testes: trabalhe numa cópia. Compile mastweb e mastapp pela IDE e corrija até passar.
+
+Quando terminar, salve um resumo em ..\roteiro\kai-resposta-07.md com: o que foi acrescentado em negocio, o caminho de um POST de edição do navegador até o banco, o que você testou, o que NÃO testou e as suas dúvidas.
+```
+
+**Resposta do Kai:** (pendente)
+
+**Revisão:** (pendente)
+
+---
+
 ## Nota: o erro do BDE pode ser a página de código do Windows
 
 O teste do "antes" concluiu que o Local SQL do BDE não funcionava neste Windows 11. Essa conclusão foi
