@@ -1,4 +1,4 @@
-﻿
+
 //---------------------------------------------------------------------------
 
 // This software is Copyright (c) 2015 Embarcadero Technologies, Inc. 
@@ -31,10 +31,10 @@ type
     procedure CloseBtnClick(Sender: TObject);
     procedure FormShow(Sender: TObject);
   private
-    function GetPartNo: Double;
-    procedure SetPartNo(NewPartNo: Double);
+    function GetPartNo: Integer;
+    procedure SetPartNo(NewPartNo: Integer);
   public
-    property PartNo: Double read GetPartNo write SetPartNo;
+    property PartNo: Integer read GetPartNo write SetPartNo;
   end;
 
 var
@@ -46,12 +46,12 @@ uses EdParts, DataMod;
 
 {$R *.dfm}
 
-function TBrPartsForm.GetPartNo: Double;
+function TBrPartsForm.GetPartNo: Integer;
 begin
-  Result := MastData.PartsSource.Dataset.Fields[0].AsFloat;
+  Result := MastData.PartsSource.Dataset.Fields[0].AsInteger;
 end;
 
-procedure TBrPartsForm.SetPartNo(NewPartNo: Double);
+procedure TBrPartsForm.SetPartNo(NewPartNo: Integer);
 begin
   MastData.PartsSource.Dataset := MastData.Parts;
   MastData.Parts.Locate('PartNo', NewPartNo, []);

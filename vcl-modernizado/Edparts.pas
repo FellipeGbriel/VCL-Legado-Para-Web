@@ -1,4 +1,4 @@
-﻿
+
 //---------------------------------------------------------------------------
 
 // This software is Copyright (c) 2015 Embarcadero Technologies, Inc. 
@@ -41,7 +41,7 @@ type
     procedure PrintBtnClick(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
   public
-    procedure Edit(PartNo: Double);
+    procedure Edit(PartNo: Integer);
   end;
 
 var
@@ -54,7 +54,7 @@ implementation
 uses DataMod;
 
 
-procedure TEdPartsForm.Edit(PartNo: Double);
+procedure TEdPartsForm.Edit(PartNo: Integer);
 begin
   MastData.Parts.Open;
   MastData.Parts.Locate('PartNo', PartNo, []);

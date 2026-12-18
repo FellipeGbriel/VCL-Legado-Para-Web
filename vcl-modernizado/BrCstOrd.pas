@@ -1,4 +1,4 @@
-﻿
+
 //---------------------------------------------------------------------------
 
 // This software is Copyright (c) 2015 Embarcadero Technologies, Inc. 
@@ -40,15 +40,15 @@ type
     procedure FormShow(Sender: TObject);
   private
     FActiveSource: TDataSource;
-    function GetCustNo: Double;
-    function GetOrderNo: Double;
+    function GetCustNo: Integer;
+    function GetOrderNo: Integer;
     procedure SetActiveSource(DataSource: TDataSource);
-    procedure SetCustNo(NewCustNo: Double);
-    procedure SetOrderNo(NewOrderNo: Double);
+    procedure SetCustNo(NewCustNo: Integer);
+    procedure SetOrderNo(NewOrderNo: Integer);
     property ActiveSource: TDataSource read FActiveSource write SetActiveSource;
   public
-    property CustNo: Double read GetCustNo write SetCustNo;
-    property OrderNo: Double read GetOrderNo write SetOrderNo;
+    property CustNo: Integer read GetCustNo write SetCustNo;
+    property OrderNo: Integer read GetOrderNo write SetOrderNo;
   end;
 
 var
@@ -62,23 +62,23 @@ uses QryCust, EdCust, EdOrders, Main, DataMod;
 
 { Retrieve from active customer table or query--whichever is active }
 
-function TBrCustOrdForm.GetCustNo: Double;
+function TBrCustOrdForm.GetCustNo: Integer;
 begin
-  Result := MastData.CustMasterSrc.Dataset.Fields[0].AsFloat;
+  Result := MastData.CustMasterSrc.Dataset.Fields[0].AsInteger;
 end;
 
-procedure TBrCustOrdForm.SetCustNo(NewCustNo: Double);
+procedure TBrCustOrdForm.SetCustNo(NewCustNo: Integer);
 begin
   MastData.CustMasterSrc.Dataset := MastData.Cust;
   MastData.Cust.Locate('CustNo', NewCustNo, []);
 end;
 
-function TBrCustOrdForm.GetOrderNo: Double;
+function TBrCustOrdForm.GetOrderNo: Integer;
 begin
   Result := MastData.OrdByCustOrderNo.Value;
 end;
 
-procedure TBrCustOrdForm.SetOrderNo(NewOrderNo: Double);
+procedure TBrCustOrdForm.SetOrderNo(NewOrderNo: Integer);
 begin
   MastData.OrdByCust.Locate('OrderNo', NewOrderNo, []);
 end;
@@ -132,9 +132,9 @@ end;
 
 procedure TBrCustOrdForm.EditBtnClick(Sender: TObject);
 var
-  F: TFloatField;
+  F: TIntegerField;
 begin
-  F := ActiveSource.Dataset.Fields[0] as TFloatField;
+  F := ActiveSource.Dataset.Fields[0] as TIntegerField;
   if ActiveSource = MastData.CustMasterSrc then
     EdCustForm.Edit(F.Value)
   else

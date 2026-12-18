@@ -1,4 +1,4 @@
-﻿
+
 //---------------------------------------------------------------------------
 
 // This software is Copyright (c) 2015 Embarcadero Technologies, Inc. 
@@ -35,13 +35,13 @@ type
     procedure SearchEdChange(Sender: TObject);
   private
     SrchFld: TField;
-    function GetCustNo: Double;
-    procedure SetCustNo(NewCustNo: Double);
-    function GetPartNo: Double;
-    procedure SetPartNo(NewPartNo: Double);
+    function GetCustNo: Integer;
+    procedure SetCustNo(NewCustNo: Integer);
+    function GetPartNo: Integer;
+    procedure SetPartNo(NewPartNo: Integer);
   public
-    property PartNo: Double read GetPartNo write SetPartNo;
-    property CustNo: Double read GetCustNo write SetCustNo;
+    property PartNo: Integer read GetPartNo write SetPartNo;
+    property CustNo: Integer read GetCustNo write SetCustNo;
     function ShowModalCust: Integer;
     function ShowModalParts: Integer;
   end;
@@ -55,22 +55,22 @@ uses DataMod;
 
 {$R *.dfm}
 
-function TSearchDlg.GetCustNo: Double;
+function TSearchDlg.GetCustNo: Integer;
 begin
   Result := MastData.CustCustNo.Value;
 end;
 
-procedure TSearchDlg.SetCustNo(NewCustNo: Double);
+procedure TSearchDlg.SetCustNo(NewCustNo: Integer);
 begin
   MastData.Cust.Locate('CustNo', NewCustNo, []);
 end;
 
-function TSearchDlg.GetPartNo: Double;
+function TSearchDlg.GetPartNo: Integer;
 begin
   Result := MastData.PartsPartNo.Value;
 end;
 
-procedure TSearchDlg.SetPartNo(NewPartNo: Double);
+procedure TSearchDlg.SetPartNo(NewPartNo: Integer);
 begin
   MastData.Parts.Locate('PartNo', NewPartNo, []);
 end;

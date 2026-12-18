@@ -262,7 +262,6 @@ object MainForm: TMainForm
     end
     object ViewMenu: TMenuItem
       Caption = '&View'
-      OnClick = ViewMenuClick
       object ViewOrders: TMenuItem
         Caption = '&Orders...'
         OnClick = BrowseCustOrd
@@ -277,22 +276,6 @@ object MainForm: TMainForm
       object ViewStayOnTop: TMenuItem
         Caption = '&Stay On Top'
         OnClick = ToggleStayonTop
-      end
-      object N1: TMenuItem
-        Caption = '-'
-      end
-      object ViewLocal: TMenuItem
-        Caption = '&Local Data (Paradox Data)'
-        Checked = True
-        GroupIndex = 1
-        RadioItem = True
-        OnClick = ViewLocalClick
-      end
-      object ViewRemote: TMenuItem
-        Caption = '&Remote Data (Local Interbase) '
-        GroupIndex = 1
-        RadioItem = True
-        OnClick = ViewRemoteClick
       end
     end
     object HelpMenu: TMenuItem

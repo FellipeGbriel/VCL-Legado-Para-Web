@@ -1,4 +1,4 @@
-﻿
+
 //---------------------------------------------------------------------------
 
 // This software is Copyright (c) 2015 Embarcadero Technologies, Inc. 
@@ -47,7 +47,7 @@ type
     procedure PrintBtnClick(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
   public
-    procedure Edit(CustNo: Double);
+    procedure Edit(CustNo: Integer);
   end;
 
 var
@@ -59,7 +59,7 @@ implementation
 
 uses DataMod;
 
-procedure TEdCustForm.Edit(CustNo: Double);
+procedure TEdCustForm.Edit(CustNo: Integer);
 begin
   MastData.Cust.Open;
   MastData.Cust.Locate('CustNo', CustNo, []);

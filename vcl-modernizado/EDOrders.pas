@@ -1,4 +1,4 @@
-﻿
+
 //---------------------------------------------------------------------------
 
 // This software is Copyright (c) 2015 Embarcadero Technologies, Inc. 
@@ -76,7 +76,7 @@ type
     procedure SoldByComboKeyPress(Sender: TObject; var Key: Char);
   public
     procedure Enter;
-    procedure Edit(OrderNo: Double);
+    procedure Edit(OrderNo: Integer);
   end;
 
 var
@@ -109,7 +109,7 @@ begin
   end;
 end;
 
-procedure TEdOrderForm.Edit(OrderNo: Double);
+procedure TEdOrderForm.Edit(OrderNo: Integer);
 begin
   MastData.OrdersSource.OnStateChange := OrdersSourceStateChange;
   try

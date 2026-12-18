@@ -1,33 +1,31 @@
-﻿object MastData: TMastData
+object MastData: TMastData
+  OnCreate = DataModuleCreate
   Left = 226
   Top = 94
   Height = 337
   Width = 409
   object Database: TFDConnection
-    ConnectionDefName = 'DBDEMOS'
-    Connected = True
     ConnectionName = 'MAST'
     LoginPrompt = False
     Params.Strings = (
-      'USER NAME=sysdba'
-      'PASSWORD=masterkey')
-
+      'DriverID=SQLite'
+      'LockingMode=Normal'
+      'OpenMode=ReadWrite'
+      'DateTimeFormat=String')
     TxOptions.Isolation = xiDirtyRead
     Left = 324
     Top = 252
   end
   object NextCust: TFDTable
     ConnectionName = 'MAST'
-    Exclusive = True
     TableName = 'NEXTCUST'
     Left = 156
     Top = 60
-    object NextCustNewCust: TFloatField
+    object NextCustNewCust: TIntegerField
       FieldName = 'NewCust'
     end
   end
   object Parts: TFDTable
-    Active = True
     CachedUpdates = True
     BeforeOpen = PartsBeforeOpen
     OnCalcFields = PartsCalcFields
@@ -36,7 +34,7 @@
     TableName = 'PARTS'
     Left = 20
     Top = 157
-    object PartsPartNo: TFloatField
+    object PartsPartNo: TIntegerField
       Alignment = taLeftJustify
       DisplayWidth = 8
       FieldName = 'PartNo'
@@ -48,15 +46,15 @@
       Required = True
       Size = 30
     end
-    object PartsVendorNo: TFloatField
+    object PartsVendorNo: TIntegerField
       DisplayWidth = 9
       FieldName = 'VendorNo'
     end
-    object PartsOnHand: TFloatField
+    object PartsOnHand: TIntegerField
       DisplayWidth = 9
       FieldName = 'OnHand'
     end
-    object PartsOnOrder: TFloatField
+    object PartsOnOrder: TIntegerField
       DisplayWidth = 10
       FieldName = 'OnOrder'
     end
@@ -89,7 +87,7 @@
       '')
     Left = 156
     Top = 157
-    object PartsQueryPartNo: TFloatField
+    object PartsQueryPartNo: TIntegerField
       Alignment = taLeftJustify
       DisplayWidth = 8
       FieldName = 'PartNo'
@@ -99,14 +97,14 @@
       FieldName = 'Description'
       Size = 30
     end
-    object PartsQueryVendorNo: TFloatField
+    object PartsQueryVendorNo: TIntegerField
       FieldName = 'VendorNo'
     end
-    object PartsQueryOnHand: TFloatField
+    object PartsQueryOnHand: TIntegerField
       DisplayWidth = 9
       FieldName = 'OnHand'
     end
-    object PartsQueryOnOrder: TFloatField
+    object PartsQueryOnOrder: TIntegerField
       DisplayWidth = 10
       FieldName = 'OnOrder'
     end
@@ -129,7 +127,6 @@
     Top = 252
   end
   object Vendors: TFDTable
-    Active = True
     ConnectionName = 'MAST'
     UpdateOptions.ReadOnly = True
     TableName = 'VENDORS'
@@ -137,7 +134,6 @@
     Top = 252
   end
   object Orders: TFDTable
-    Active = True
     CachedUpdates = True
     BeforeOpen = OrdersBeforeOpen
     BeforeClose = OrdersBeforeClose
@@ -155,11 +151,11 @@
     TableName = 'ORDERS'
     Left = 20
     Top = 12
-    object OrdersOrderNo: TFloatField
+    object OrdersOrderNo: TIntegerField
       Alignment = taLeftJustify
       FieldName = 'OrderNo'
     end
-    object OrdersCustNo: TFloatField
+    object OrdersCustNo: TIntegerField
       Alignment = taLeftJustify
       FieldName = 'CustNo'
       Required = True
@@ -260,7 +256,6 @@
     Top = 12
   end
   object CustByOrd: TFDTable
-    Active = True
     ConnectionName = 'MAST'
     IndexFieldNames = 'CustNo'
     MasterFields = 'CustNo'
@@ -269,7 +264,7 @@
     TableName = 'CUSTOMER'
     Left = 20
     Top = 60
-    object CustByOrdCustNo: TFloatField
+    object CustByOrdCustNo: TIntegerField
       FieldName = 'CustNo'
     end
     object CustByOrdCompany: TStringField
@@ -322,7 +317,6 @@
     Top = 60
   end
   object Items: TFDTable
-    Active = True
     CachedUpdates = True
     BeforeOpen = ItemsBeforeOpen
     BeforeInsert = EnsureOrdersEdit
@@ -340,15 +334,15 @@
     TableName = 'ITEMS'
     Left = 20
     Top = 108
-    object ItemsItemNo: TFloatField
+    object ItemsItemNo: TIntegerField
       FieldName = 'ItemNo'
       Visible = False
     end
-    object ItemsOrderNo: TFloatField
+    object ItemsOrderNo: TIntegerField
       FieldName = 'OrderNo'
       Visible = False
     end
-    object ItemsPartNo: TFloatField
+    object ItemsPartNo: TIntegerField
       FieldName = 'PartNo'
       OnValidate = ItemsPartNoValidate
     end
@@ -396,16 +390,14 @@
   end
   object NextOrd: TFDTable
     ConnectionName = 'MAST'
-    Exclusive = True
     TableName = 'NEXTORD'
     Left = 155
     Top = 12
-    object NextOrdNewKey: TFloatField
+    object NextOrdNewKey: TIntegerField
       FieldName = 'NewKey'
     end
   end
   object Emps: TFDTable
-    Active = True
     OnCalcFields = EmpsCalcFields
     ConnectionName = 'MAST'
     IndexFieldNames = 'EmpNo'
@@ -449,12 +441,10 @@
     SQL.Strings = (
       'select max(ItemNo)  from Items'
       '  where OrderNo = :OrderNo')
-    Params.Data = {01000100074F726465724E6F000608000000000000588F400000}
     Left = 155
     Top = 108
   end
   object Cust: TFDTable
-    Active = True
     CachedUpdates = True
     BeforeOpen = CustBeforeOpen
     BeforePost = CustBeforePost
@@ -463,7 +453,7 @@
     TableName = 'CUSTOMER'
     Left = 236
     Top = 13
-    object CustCustNo: TFloatField
+    object CustCustNo: TIntegerField
       Alignment = taLeftJustify
       DisplayWidth = 6
       FieldName = 'CustNo'
@@ -532,10 +522,9 @@
       '  where '
       '    (customer.LastInvoiceDate >= :FromDate) and'
       '    (customer.LastInvoiceDate <= :ToDate)')
-    Params.Data = {010002000846726F6D446174650000000006546F4461746500000000}
     Left = 236
     Top = 61
-    object CustQueryCustNo: TFloatField
+    object CustQueryCustNo: TIntegerField
       Alignment = taLeftJustify
       DisplayWidth = 6
       FieldName = 'CustNo'
@@ -563,7 +552,6 @@
     Top = 108
   end
   object OrdByCust: TFDTable
-    Active = True
     OnCalcFields = OrdByCustCalcFields
     ConnectionName = 'MAST'
     IndexFieldNames = 'CUSTNO'
@@ -573,12 +561,12 @@
     TableName = 'ORDERS'
     Left = 236
     Top = 108
-    object OrdByCustOrderNo: TFloatField
+    object OrdByCustOrderNo: TIntegerField
       Alignment = taLeftJustify
       DisplayWidth = 10
       FieldName = 'OrderNo'
     end
-    object OrdByCustCustNo: TFloatField
+    object OrdByCustCustNo: TIntegerField
       FieldName = 'CustNo'
       Visible = False
     end
@@ -620,7 +608,6 @@
     Top = 60
   end
   object CustByComp: TFDTable
-    Active = True
     ConnectionName = 'MAST'
     IndexFieldNames = 'Company'
     TableName = 'CUSTOMER'
@@ -633,72 +620,58 @@
     Top = 156
   end
   object CustByLastInvQuery: TFDQuery
-    Active = True
     ConnectionName = 'MAST'
     SQL.Strings = (
       'select * from customer'
       'order by'
-      'LastInvoiceDate descending')
+      'LastInvoiceDate DESC')
     Left = 240
     Top = 208
-    object CustByLastInvQueryCustNo: TFloatField
+    object CustByLastInvQueryCustNo: TIntegerField
       FieldName = 'CustNo'
-
     end
     object CustByLastInvQueryCompany: TStringField
       FieldName = 'Company'
-
       Size = 30
     end
     object CustByLastInvQueryAddr1: TStringField
       FieldName = 'Addr1'
-
       Size = 30
     end
     object CustByLastInvQueryAddr2: TStringField
       FieldName = 'Addr2'
-
       Size = 30
     end
     object CustByLastInvQueryCity: TStringField
       FieldName = 'City'
-
       Size = 15
     end
     object CustByLastInvQueryState: TStringField
       FieldName = 'State'
-
     end
     object CustByLastInvQueryZip: TStringField
       FieldName = 'Zip'
-
       Size = 10
     end
     object CustByLastInvQueryCountry: TStringField
       FieldName = 'Country'
-
     end
     object CustByLastInvQueryPhone: TStringField
       FieldName = 'Phone'
-
       Size = 15
     end
     object CustByLastInvQueryFAX: TStringField
       FieldName = 'FAX'
-
       Size = 15
     end
     object CustByLastInvQueryTaxRate: TFloatField
       FieldName = 'TaxRate'
-
     end
     object CustByLastInvQueryContact: TStringField
       FieldName = 'Contact'
-
     end
     object CustByLastInvQueryLastInvoiceDate: TDateTimeField
       FieldName = 'LastInvoiceDate'
-
     end
   end
   object OrdersByDateQuery: TFDQuery
@@ -710,103 +683,79 @@
       '    (SaleDate <= :ToDate)'
       'order by '
       '  SaleDate')
-    Params.Data = {
-      010002000846726F6D4461746500090400E61C0B00000106546F446174650009
-      0400FA1F0B000001}
     Left = 240
     Top = 256
-    object OrdersByDateQueryOrderNo: TFloatField
+    object OrdersByDateQueryOrderNo: TIntegerField
       FieldName = 'OrderNo'
-
     end
-    object OrdersByDateQueryCustNo: TFloatField
+    object OrdersByDateQueryCustNo: TIntegerField
       FieldName = 'CustNo'
-
     end
     object OrdersByDateQuerySaleDate: TDateTimeField
       FieldName = 'SaleDate'
-
     end
     object OrdersByDateQueryShipDate: TDateTimeField
       FieldName = 'ShipDate'
-
     end
     object OrdersByDateQueryEmpNo: TIntegerField
       FieldName = 'EmpNo'
-
     end
     object OrdersByDateQueryShipToContact: TStringField
       FieldName = 'ShipToContact'
-
     end
     object OrdersByDateQueryShipToAddr1: TStringField
       FieldName = 'ShipToAddr1'
-
       Size = 30
     end
     object OrdersByDateQueryShipToAddr2: TStringField
       FieldName = 'ShipToAddr2'
-
       Size = 30
     end
     object OrdersByDateQueryShipToCity: TStringField
       FieldName = 'ShipToCity'
-
       Size = 15
     end
     object OrdersByDateQueryShipToState: TStringField
       FieldName = 'ShipToState'
-
     end
     object OrdersByDateQueryShipToZip: TStringField
       FieldName = 'ShipToZip'
-
       Size = 10
     end
     object OrdersByDateQueryShipToCountry: TStringField
       FieldName = 'ShipToCountry'
-
     end
     object OrdersByDateQueryShipToPhone: TStringField
       FieldName = 'ShipToPhone'
-
       Size = 15
     end
     object OrdersByDateQueryShipVIA: TStringField
       FieldName = 'ShipVIA'
-
       Size = 7
     end
     object OrdersByDateQueryPO: TStringField
       FieldName = 'PO'
-
       Size = 15
     end
     object OrdersByDateQueryTerms: TStringField
       FieldName = 'Terms'
-
       Size = 6
     end
     object OrdersByDateQueryPaymentMethod: TStringField
       FieldName = 'PaymentMethod'
-
       Size = 7
     end
     object OrdersByDateQueryItemsTotal: TCurrencyField
       FieldName = 'ItemsTotal'
-
     end
     object OrdersByDateQueryTaxRate: TFloatField
       FieldName = 'TaxRate'
-
     end
     object OrdersByDateQueryFreight: TCurrencyField
       FieldName = 'Freight'
-
     end
     object OrdersByDateQueryAmountPaid: TCurrencyField
       FieldName = 'AmountPaid'
-
     end
     object OrdersByDateQueryCompany: TStringField
       FieldName = 'Company'
