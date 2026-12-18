@@ -1,0 +1,47 @@
+      <div class="campo campo-largo">
+        <label for="addr1">Endereço</label>
+        <input type="text" id="addr1" name="addr1" maxlength="30" value="@form.Addr1">
+        @if erros.addr1 {
+        <span id="erro-addr1" class="erro-campo" role="alert">@erros.addr1</span>
+        }
+      </div>
+
+      <div class="campo campo-largo">
+        <label for="addr2">Complemento</label>
+        <input type="text" id="addr2" name="addr2" maxlength="30" value="@form.Addr2">
+        @if erros.addr2 {
+        <span id="erro-addr2" class="erro-campo" role="alert">@erros.addr2</span>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="city">Cidade</label>
+        <input type="text" id="city" name="city" maxlength="15" value="@form.City">
+        @if erros.city {
+        <span id="erro-city" class="erro-campo" role="alert">@erros.city</span>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="state">Estado</label>
+        <input type="text" id="state" name="state" maxlength="20" value="@form.State">
+        @if erros.state {
+        <span id="erro-state" class="erro-campo" role="alert">@erros.state</span>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="zip">CEP</label>
+        <input type="text" id="zip" name="zip" maxlength="10" value="@form.Zip">
+        @if erros.zip {
+        <span id="erro-zip" class="erro-campo" role="alert">@erros.zip</span>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="country">País</label>
+        <input type="text" id="country" name="country" maxlength="20" value="@form.Country">
+        @if erros.country {
+        <span id="erro-country" class="erro-campo" role="alert">@erros.country</span>
+        }
+      </div>

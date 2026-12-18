@@ -735,9 +735,39 @@ Confira os cálculos com estes números, tirados do VCL: pedido 1003, imposto 56
 Quando terminar, salve um resumo em ..\roteiro\kai-resposta-08.md com: de onde vem cada número da tela de detalhe, o que você testou, o que NÃO testou e as suas dúvidas.
 ```
 
-**Resposta do Kai:** (pendente)
+**Resposta do Kai:** texto integral em `roteiro/kai-resposta-08.md`. Sessão em modo **YOLO**. `vcl-modernizado` não foi
+alterado.
 
-**Revisão:** (pendente)
+**Prints:** `kai-24-resposta-pedidos.png`; telas `web-12-pedidos` a `web-15-pedido-celular`.
+
+**Revisão:** passou em todos os testes **na primeira entrega** (versão do Kai: commit `c4343f0`). Os 205 pedidos
+têm os mesmos totais do VCL. Dois reforços foram feitos depois.
+
+**1. Bug do WebStencils, descoberto pelo Kai.** Ao acrescentar o link "Ver pedidos", a mensagem de erro da alíquota sumiu
+da tela de clientes. O Kai percebeu o aviso `WebStencils: Missing "` no console e ligou o problema ao buffer de 4096
+bytes do parser (`ParseBufSize`, em `Web.Stencils.pas`).
+
+- **Confirmado:** um programa de teste deslocou um `@if` byte a byte em volta do limite. Em 15 a 19 das 301 posições
+  testadas, o conteúdo do `@if` sumiu. `@valor` simples não foi afetado.
+- **A correção do Kai não bastava.** Ele trocou as quebras de linha de LF para CRLF. O teste mostra o bug com os dois tipos:
+  a troca só tirou o `@if` do ponto ruim, e a próxima edição poderia trazê-lo de volta.
+- **Correção adotada:** nenhum template passa de 4096 bytes, contando CRLF. `cliente-form` e `pedido-detalhe` foram divididos
+  com `@Import`, e o teste passou a conferir o tamanho de todos.
+
+**2. `Cache-Control: no-store` em todas as páginas.** Só as listas tinham. O cabeçalho foi para `EnviarPagina`, e o teste
+confirma que, depois do Sair, o botão Voltar leva ao login.
+
+**Verificação final:** 44 verificações de pedidos e 47 de clientes, cada uma com LF e com CRLF; 34 do Passo 6; 9 de
+pedidos e 11 de clientes no Chrome. Nenhuma falha.
+
+**Dúvidas do Kai, respondidas:** cliente inexistente no filtro continua com a lista vazia, sem 404; peça não cadastrada
+continua valendo zero, com o aviso de diferença. Nenhum dos dois casos ocorre nos dados do sample.
+
+**Lições:**
+
+1. O prompt acumulou as lições dos passos anteriores, e o resultado veio certo de primeira.
+2. Leia o relatório inteiro. O achado mais importante estava numa nota entre parênteses.
+3. O diagnóstico da IA pode estar certo e a correção, errada. "Parou de acontecer" não é o mesmo que "está resolvido".
 
 ---
 

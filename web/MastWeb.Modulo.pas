@@ -398,6 +398,8 @@ begin
   Response.StatusCode := AStatusCode;
   if AStatusCode = 422 then
     Response.ReasonString := 'Unprocessable Entity';
+  // Páginas com dados não ficam guardadas no navegador, nem depois do Sair.
+  Response.SetCustomHeader('Cache-Control', 'no-store');
   Response.ContentType := 'text/html; charset=UTF-8';
   Response.Content := RenderizarTemplate(ANomeArquivo, ATitulo, AConfigurar);
 end;
@@ -481,7 +483,6 @@ begin
   LClientes := ListarClientes(LBusca, LTemMais);
   try
     Response.SetCustomHeader('Vary', 'HX-Request, HX-History-Restore-Request');
-    Response.SetCustomHeader('Cache-Control', 'no-store');
 
     // No botão Voltar, se a página já saiu do histórico guardado, o HTMX a pede
     // de novo com HX-Request. Nesse caso ele precisa da página inteira.
@@ -666,7 +667,6 @@ begin
   end;
 
   Response.SetCustomHeader('Vary', 'HX-Request, HX-History-Restore-Request');
-  Response.SetCustomHeader('Cache-Control', 'no-store');
 
   LEhHtmx := (not Request.GetFieldByName('HX-Request').Trim.IsEmpty) and
     Request.GetFieldByName('HX-History-Restore-Request').Trim.IsEmpty;

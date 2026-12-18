@@ -1,0 +1,40 @@
+  <h2 class="subtitulo-secao">Itens do pedido</h2>
+
+  @if pedido.TemDiferencaTotal {
+  <p id="aviso-total" class="alerta alerta-aviso" role="note">
+    O total gravado dos itens (@pedido.ItemsTotalTexto) difere da soma calculada pelos preços atuais das peças (@pedido.SomaItensAtuaisTexto), pois o preço de uma ou mais peças foi alterado após a venda. Os totais abaixo preservam o valor gravado no pedido.
+  </p>
+  }
+
+  <div class="tabela-container">
+    <table class="tabela-clientes tabela-itens">
+      <thead>
+        <tr>
+          <th class="col-numero">Peça</th>
+          <th>Descrição</th>
+          <th class="col-numero">Quantidade</th>
+          <th class="col-numero">Preço</th>
+          <th class="col-numero">Desconto</th>
+          <th class="col-numero">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if pedido.SemItens {
+        <tr class="linha-vazia">
+          <td colspan="6">Nenhum item registrado neste pedido.</td>
+        </tr>
+        } @else {
+        @ForEach (var item in itens) {
+        <tr>
+          <td class="col-numero">@item.PartNo</td>
+          <td>@item.Descricao</td>
+          <td class="col-numero">@item.Qty</td>
+          <td class="col-numero">@item.PrecoTexto</td>
+          <td class="col-numero">@item.DescontoTexto</td>
+          <td class="col-numero total-item">@item.TotalTexto</td>
+        </tr>
+        }
+        }
+      </tbody>
+    </table>
+  </div>
