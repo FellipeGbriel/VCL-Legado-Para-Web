@@ -339,9 +339,37 @@ Salve os arquivos .pas em UTF-8 com BOM. Compile pela IDE e corrija até passar.
 Quando terminar, salve um resumo em ..\roteiro\kai-resposta-04.md com: cada função criada e de qual evento ela saiu, cada arquivo alterado, o que você testou, o que NÃO testou e as suas dúvidas.
 ```
 
-**Resposta do Kai:** (pendente)
+**Resposta do Kai:** texto integral em `roteiro/kai-resposta-04.md`. Compilou pela IDE (0 erros) e
+avisou que **não** testou em execução nem com dois processos. A IDE travou depois que o Kai terminou;
+nada se perdeu, porque tudo já estava gravado no disco.
 
-**Revisão:** (pendente)
+**Prints:** (pendentes)
+
+**Revisão:**
+
+- As três units não usam VCL, formulários nem o DataModule. A fórmula do valor devido ficou em um lugar só.
+- **Os 14 cenários deram o mesmo resultado da referência.** A única diferença na saída é a lista de
+  tabelas, sem `NextCust` e `NextOrd`, removidas a pedido.
+- O Kai previu um caso difícil: a numeração pode ser chamada com uma transação já aberta
+  (`ApplyUpdatesWithCheck`), e nesse caso ela participa da transação em vez de abrir outra.
+- Diferença aceita, apontada pelo próprio Kai: com a data final vazia e a inicial inválida, a janela de
+  período agora avisa "Invalid date specified". Antes, aceitava.
+
+**Correção:** quatro processos pedindo números ao mesmo tempo, na mesma cópia do banco.
+
+| Versão | Números gerados | Repetidos | Processos com erro |
+|---|---|---|---|
+| Kai (commit `8992444`) | 80 de 320 | 0 | 3 de 4: `database is locked` |
+| Corrigida | 320 de 320 | 0 | 0 |
+
+O Kai afirmou que o SQLite esperaria até 10 segundos (`BusyTimeout`). O valor padrão existe, mas o
+FireDAC só o usa com `UpdateOptions.LockWait` ligado, e o padrão é **desligado** (espera zero). A correção
+foi ligar `LockWait` na conexão do `DataMod`. A conexão do servidor web vai precisar do mesmo ajuste.
+
+**Lições:**
+
+1. Uma afirmação correta pela metade convence mais que um erro evidente. Teste o que o Kai afirma.
+2. Commite antes de cada passo: se a IDE travar, o git mostra exatamente o que foi gravado.
 
 ---
 

@@ -13,6 +13,8 @@ object MastData: TMastData
       'OpenMode=ReadWrite'
       'DateTimeFormat=String')
     TxOptions.Isolation = xiDirtyRead
+    UpdateOptions.AssignedValues = [uvLockWait]
+    UpdateOptions.LockWait = True
     Left = 324
     Top = 252
   end
